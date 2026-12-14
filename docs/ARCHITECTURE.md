@@ -47,13 +47,19 @@ Each document has one owner. A grant pairs a document with a teammate and a role
 
 The selectable profiles let reviewers try every role without registering. Use sample data only. Production would require authenticated membership, invitations and a retention policy. Revocation cannot recall content already downloaded.
 
+## Who’s here
+
+The [editor](../web/src/Presence.tsx) checks in every four seconds with a random ID for each open tab. The API checks the workspace and current grants, then returns the profiles with this document open and their roles. It reads only access metadata. A visit never updates the saved content, version or position in the recent list.
+
+The [presence service](../Api/DocumentPresence.cs) tracks tabs in memory on the single AWS app instance. Leaving sends a best-effort removal request. A missed disconnect expires after 12 seconds. Background tabs that browsers suspend can disappear until they resume. A restart clears the list and open tabs repopulate it on their next check. This kept the feature independent of autosave and avoided a new service. Multiple instances would need shared presence storage.
+
 ## Protecting a draft
 
 1. The editor waits 550 ms after a change before saving. It sends one write at a time and retains the newest queued snapshot. Using **Back to documents** or switching profiles waits for pending saves.
 2. The API locks the document row in a short transaction, reads current grants and checks the version supplied by the browser. This orders saves against revocations. A successful edit increments the version.
 3. A stale save receives HTTP 409. Its author can keep a separate copy or reload the saved version. Network failures leave the draft in memory for retry. Refreshing despite an unsaved-changes warning can lose that draft.
 
-Version checks prevent silent overwrites and fit the timebox. Collaborators reopen a document to see remote changes. Simultaneous merging, presence, revision history and offline storage remain outside this version.
+Version checks prevent silent overwrites and fit the timebox. Collaborators reopen a document to see remote changes. Simultaneous merging, revision history and offline storage remain outside this version.
 
 ## Verification
 

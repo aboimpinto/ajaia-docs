@@ -220,8 +220,8 @@ export function Guide({ close }: { close: () => void }) {
         </p>
         <strong>Editing together</strong>
         <p>
-          Edits save automatically. Reopen the document to see a teammate’s changes. If two edits
-          conflict, save a separate copy.
+          Select Who’s here at the bottom of a document to see teammates with it open. Edits save
+          automatically. Reopen to see their changes. If edits conflict, save a separate copy.
         </p>
         <strong>Keyboard shortcuts</strong>
         {['Search documents|K', 'Save now|S', 'Bold|B', 'Italic|I', 'Underline|U', 'Undo|Z'].map((k) => {

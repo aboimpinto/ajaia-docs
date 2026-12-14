@@ -86,6 +86,40 @@ public sealed class DocumentSteps : IDisposable
         path = response.Headers.Location!.ToString();
     }
 
+    readonly Guid[] tabs = [Guid.NewGuid(), Guid.NewGuid(), Guid.NewGuid()];
+    string PresencePath(int tab) => $"{path}/presence/{tabs[tab - 1]}";
+
+    [When("{word} joins from tab {int}")]
+    public async Task Join(string name, int tab)
+    {
+        response = await As(name).PutAsync(PresencePath(tab), null);
+        response.EnsureSuccessStatusCode();
+    }
+
+    [When("{word} leaves tab {int}")]
+    public async Task Leave(string name, int tab) =>
+        (await As(name).DeleteAsync(PresencePath(tab))).EnsureSuccessStatusCode();
+
+    [Then("the active roles are {string}")]
+    public async Task ActiveRoles(string expected)
+    {
+        var active = await response.Content.ReadFromJsonAsync<JsonElement>();
+        Assert.Equal(expected.Split(','), active.EnumerateArray().Select(p => p.GetProperty("role").GetString()));
+    }
+
+    [Then("{word} cannot see who is present")]
+    public async Task NoPresence(string name) =>
+        Assert.Equal(HttpStatusCode.NotFound, (await As(name).PutAsync(PresencePath(1), null)).StatusCode);
+
+    [Then("the last saved time and version have not changed")]
+    public async Task UnchangedVersion()
+    {
+        var before = document;
+        await Open("Maya");
+        Assert.Equal(before.GetProperty("updatedAt").GetDateTime(), document.GetProperty("updatedAt").GetDateTime());
+        Assert.Equal(before.GetProperty("version").GetInt32(), version);
+    }
+
     [When("Maya starts a separate browser session")]
     public async Task Separate()
     {

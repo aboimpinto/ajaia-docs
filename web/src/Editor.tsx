@@ -1,4 +1,5 @@
 import FileIcon from './FileIcon'
+import Presence from './Presence'
 import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState, type Editor as TextEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -291,8 +292,11 @@ export default function Editor({
         </div>
       </div>
       <footer>
-        {editor && <WordCount editor={editor} />}
-        {markdown && <span>Markdown</span>}
+        <div className="document-stats">
+          {editor && <WordCount editor={editor} />}
+          {markdown && <span>Markdown</span>}
+        </div>
+        <Presence documentId={doc.id} me={me} team={team} />
         <span>
           {owner ? 'Owned by you' : 'Shared by ' + team.find((m) => m.id === doc.ownerId)?.name}
         </span>

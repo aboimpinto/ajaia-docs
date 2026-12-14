@@ -98,6 +98,8 @@ static class Routes
         docs.MapPost("/", Create);
         docs.MapPost("/import", Import);
         docs.MapGet("/{id:guid}", Read);
+        docs.MapPut("/{id:guid}/presence/{tab:guid}", Visit);
+        docs.MapDelete("/{id:guid}/presence/{tab:guid}", Leave);
         docs.MapPut("/{id:guid}", Save);
         docs.MapPut("/{id:guid}/access/{member:int}", Share);
         docs.MapPut("/{id:guid}/star", StarDocument);
@@ -217,6 +219,30 @@ static class Routes
             Starred = doc.Stars.Any(s => s.MemberId == actor.User),
             Grants = doc.Grants.Select(g => new { g.MemberId, g.Role })
         });
+    }
+
+    static async Task<IResult> Visit(HttpContext http, DocsDb db, DocumentPresence presence, Guid id, Guid tab)
+    {
+        var actor = Current(http);
+        // Recheck grants on each visit. Never fetch the body or update the document version.
+        var doc = await db.Documents.AsNoTracking()
+            .Where(d => d.Id == id && d.WorkspaceId == actor.Workspace)
+            .Select(d => new { d.OwnerId, Grants = d.Grants.Select(g => new { g.MemberId, g.Role }).ToArray() })
+            .SingleOrDefaultAsync();
+        if (doc == null) return Missing();
+        var roles = doc.Grants.ToDictionary(g => g.MemberId, g => g.Role);
+        roles[doc.OwnerId] = "owner";
+        if (!roles.ContainsKey(actor.User)) return Missing();
+        var active = presence.Visit(actor.Workspace, id, actor.User, tab, roles.Keys.ToArray());
+        return Results.Ok(active.Select(memberId => new { memberId, role = roles[memberId] }));
+    }
+
+    static IResult Leave(HttpContext http, DocumentPresence presence, Guid id, Guid tab)
+    {
+        // Only this profile's own tab can be removed. Never expose whether a document exists.
+        var actor = Current(http);
+        presence.Leave(actor.Workspace, id, actor.User, tab);
+        return Results.NoContent();
     }
 
     // Lock this document before reading grants so a revoke and a save have a definite order.

@@ -9,7 +9,12 @@ type Scenario = {
   download?: { name: string; text: string; bytes: Buffer }
 }
 export const test = base.extend<{ scenario: Scenario }>({
-  scenario: async ({ page }, provide) => provide({ bookmark: page.url(), count: 0 }),
+  scenario: async ({ page }, provide) => {
+    const state: Scenario = { bookmark: page.url(), count: 0 }
+    await provide(state)
+    // A teammate with independent network state has a separate context.
+    if (state.other && state.other.context() !== page.context()) await state.other.context().close()
+  },
 })
 const { Given, When, Then } = createBdd(test)
 
@@ -516,3 +521,75 @@ When('I add a line to the imported text', async ({ page }) => {
 Then('the plain text download preserves the lines without formatting codes', async ({ scenario }) => {
   expect(scenario.download?.text).toBe('Olá\n<b>Lunch</b>\n\nCafé in Zürich')
 })
+
+const presenceButton = (page: Page) => page.getByRole('button', { name: /^Who’s here/ })
+const roster = (page: Page) => page.getByRole('dialog', { name: 'Who’s here' }).getByRole('listitem')
+const onlyPerson = async (page: Page, name: string, timeout = 9000) => {
+  await expect(roster(page)).toHaveCount(1, { timeout })
+  await expect(roster(page)).toContainText(name + ' (you)')
+}
+const visitor = async (page: Page, name: string, role: string) => {
+  await expect(roster(page).filter({ hasText: name })).toContainText(role, { timeout: 9000 })
+}
+async function openAs(page: Page, name: string, document: string) {
+  await page.getByRole('button', { name: /Switch demo account/ }).click()
+  await page.getByRole('menuitem', { name }).click()
+  await expect(button(page, 'Switch demo account, ' + name)).toBeVisible()
+  await row(page, document).click()
+  await expect(title(page)).toHaveValue(document)
+}
+When('I open Who’s here', async ({ page }) => presenceButton(page).click())
+When(
+  '{string} opens {string} using the other tab link',
+  async ({ page, context, scenario }, name, document) => {
+    const [other] = await Promise.all([
+      context.waitForEvent('page'),
+      page.getByRole('link', { name: 'open another tab' }).click(),
+    ])
+    scenario.other = other
+    await openAs(other, name, document)
+  },
+)
+Then('I am the only person listed', async ({ page }) => onlyPerson(page, 'Maya Chen'))
+Then('I see {string} as {string} in Who’s here', async ({ page }, name, role) =>
+  visitor(page, name, role),
+)
+Then('the other tab sees {string} as {string}', async ({ scenario }, name, role) => {
+  await presenceButton(scenario.other!).click()
+  await visitor(scenario.other!, name, role)
+  await button(scenario.other!, 'Done').click()
+})
+Then('the other tab lists only {string}', async ({ scenario }, name) => {
+  await presenceButton(scenario.other!).click()
+  await onlyPerson(scenario.other!, name)
+})
+When('the teammate returns to the workspace', async ({ scenario }) => {
+  await button(scenario.other!, 'Back to documents').click()
+  await expect(library(scenario.other!)).toBeVisible()
+})
+Then('the other tab can no longer see the roster', async ({ scenario }) => {
+  const other = scenario.other!
+  await presenceButton(other).click()
+  await expect(other.getByRole('dialog')).toContainText('Presence is unavailable', { timeout: 9000 })
+  await expect(roster(other)).toHaveCount(0)
+})
+When(
+  '{string} opens the brief from another connection',
+  async ({ browser, context, page, scenario }, name) => {
+    // Same demo cookie, independent network state so only the teammate goes offline.
+    const other = await browser.newPage({ storageState: await context.storageState() })
+    scenario.other = other
+    await other.goto(new URL('/', page.url()).href)
+    await openAs(other, name, 'Product launch brief')
+  },
+)
+Then('the footer shows {string}', async ({ page }, label) => {
+  await expect(page.locator('footer')).toContainText(label, { timeout: 9000 })
+})
+When('the other connection goes offline', async ({ scenario }) =>
+  scenario.other!.context().setOffline(true),
+)
+Then('the disconnected teammate expires', async ({ page }) => onlyPerson(page, 'Maya Chen', 20000))
+When('the other connection comes back online', async ({ scenario }) =>
+  scenario.other!.context().setOffline(false),
+)

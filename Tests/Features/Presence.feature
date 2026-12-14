@@ -1,0 +1,42 @@
+Feature: Presence is limited to profiles with access to the same document
+  Background:
+    Given Maya owns a document named "Field notes"
+
+  Scenario: A read-only teammate can appear without changing the saved document
+    When Maya opens the document
+    And Maya joins from tab 1
+    And Maya gives Leo viewer access
+    And Leo joins from tab 2
+    Then the active roles are "owner,viewer"
+    And the last saved time and version have not changed
+    And Leo is forbidden to edit
+
+  Scenario: A private document does not reveal who is present
+    When Maya joins from tab 1
+    Then Leo cannot see who is present
+
+  Scenario: Presence is isolated between workspaces
+    When Maya joins from tab 1
+    And Maya starts a separate browser session
+    Then Maya cannot see who is present
+
+  Scenario: Revoked profiles disappear even if the tab is still open
+    When Maya gives Leo editor access
+    And Leo joins from tab 1
+    And Maya revokes Leo's access
+    Then Leo cannot see who is present
+    When Maya joins from tab 2
+    Then the active roles are "owner"
+
+  Scenario: A profile appears only once until its last tab leaves
+    When Maya gives Leo editor access
+    And Leo joins from tab 1
+    And Leo joins from tab 2
+    And Maya joins from tab 3
+    Then the active roles are "owner,editor"
+    When Leo leaves tab 1
+    And Maya joins from tab 3
+    Then the active roles are "owner,editor"
+    When Leo leaves tab 2
+    And Maya joins from tab 3
+    Then the active roles are "owner"
