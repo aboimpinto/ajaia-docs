@@ -7,13 +7,13 @@
 | --- | --- |
 | Live application | [ajaia.aboimpinto.cloud-ip.cc](https://ajaia.aboimpinto.cloud-ip.cc/) |
 | Public source repository | [github.com/aboimpinto/ajaia-docs](https://github.com/aboimpinto/ajaia-docs) |
-| Walkthrough | [Watch the 4 min 4 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
+| Walkthrough | [Watch the 4 min 26 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
 | Local setup | [README.md](README.md) |
-| Browser tests | [71 Playwright Gherkin scenarios](web/e2e/features) |
-| API integration tests | [35 Reqnroll Gherkin scenarios](Tests/Features) |
-| CI/CD | [Release process](deploy/README.md) · [Successful AWS release](https://github.com/aboimpinto/ajaia-docs/actions/runs/49289395617) |
+| Browser tests | [97 Playwright Gherkin scenarios](web/e2e/features) |
+| API integration tests | [44 Reqnroll Gherkin scenarios](Tests/Features) |
+| CI/CD | [Release process](deploy/README.md) · [Successful AWS release](https://github.com/aboimpinto/ajaia-docs/actions/runs/49301641989) |
 
-**Release AjaiaDocs-v1.0.10** passed 71 Playwright scenarios, 35 API scenarios and 10 unit tests. All 71 browser scenarios also passed against the public AWS site. The video combines a Chromium recording of the Docker build, an example download, closing slides and synthetic narration.
+**Release AjaiaDocs-v1.0.15** passed 97 Playwright scenarios, 44 API scenarios and 14 unit tests. All 97 browser scenarios also passed against the public AWS site. The video combines a Chromium recording of the Docker build, an example download, closing slides and synthetic narration.
 
 ### Create a document
 
@@ -35,9 +35,21 @@ The [file icons](docs/screenshots/formats.png) match the download button. Markdo
 
 The [file type scenarios](web/e2e/features/file-types.feature) check badges for existing and new drafts. They also take all three formats through an owner’s rename, an editor’s change and a viewer’s download. Playwright imports the actual downloaded bytes to check the final text.
 
+### Export a copy
+
+In the workspace, import [Trip briefing.docx](docs/Trip%20briefing.docx). In the editor, choose [Export](docs/screenshots/export.png). Compare the results with the included [PDF](docs/Trip%20briefing.pdf) and [Markdown](docs/Trip%20briefing.md) copies. The original download stays **.docx**. Plain text has the same two export options. A Markdown document offers PDF alongside its usual **.md** download.
+
+The [export scenarios](web/e2e/features/export.feature) parse downloaded PDFs, check pagination and reimport Markdown. They also cover a read-only viewer, the phone menu and tablet layout.
+
 ### Try the sharing flow
 
 No credentials are needed. In the same browser, create a document as **Maya Chen**, grant **Leo Park** editor access and **Sofia Reyes** viewer access. Switch profiles in the upper right. Leo can edit under **Shared with me**. Sofia can read. Maya controls sharing and deletion. Each browser profile gets its own workspace.
+
+### Try Who’s here
+
+Open **Product launch brief** as Maya in a fresh workspace. Click **Who’s here** beside **Saved** and choose **open another tab**. In that tab switch to Leo and open the same brief under **Shared with me**. Back in Maya’s tab, the [list of participants](docs/screenshots/presence.png) shows Leo as an editor within a few seconds. Choose **Done** to see [Leo’s name in the header](docs/screenshots/teammate.png). As Leo, make a few words in the middle of a sentence bold. After **Saved**, Maya sees the formatting automatically. A [colored name tag](docs/screenshots/edit-marker.png) appears above the highlighted words for about seven seconds.
+
+The [presence scenarios](web/e2e/features/presence.feature) cover duplicate tabs, different documents, revoked access and a disconnected teammate returning. The [marker tests](web/e2e/features/markers.feature) check forward and backward selections, typing, expiry, phone layout and clean downloads. The [automatic update scenarios](web/e2e/features/sync.feature) cover formatted edits in both directions for all three file types and updates for a read-only viewer.
 
 ### Included materials
 
@@ -51,19 +63,20 @@ No credentials are needed. In the same browser, create a document as **Maya Chen
 | [Architecture](docs/ARCHITECTURE.md) and [AI workflow](docs/AI-WORKFLOW.md) | Decisions, limitations and verification |
 | [Field notes.txt](docs/Field%20notes.txt), [Trail notes.md](docs/Trail%20notes.md), [Pilot notes.md](docs/Pilot%20notes.md) | Sample uploads and Markdown download |
 | [Trip briefing.docx](docs/Trip%20briefing.docx), [Revised trip.docx](docs/Revised%20trip.docx) | Word sample and edited download |
-| [Screenshots](docs/screenshots) | Workspace, format menu, recent previews, file icons, editor, Markdown, Word, sharing and mobile views |
+| [Trip briefing.pdf](docs/Trip%20briefing.pdf) and [Trip briefing.md](docs/Trip%20briefing.md) | Exported copies of the Word sample |
+| [Screenshots](docs/screenshots) | Workspace, format menu, recent previews, file icons, editor, Markdown, Word, sharing, presence, export and mobile views |
 | [WALKTHROUGH.txt](WALKTHROUGH.txt) and [transcript](docs/WALKTHROUGH.md) | Video URL and narration text |
 
-The upload folder also includes `walkthrough.mp4` and `playwright-report.html`. Open the report in a browser to inspect the 71 scenarios run against AWS. The public repository links to the hosted video and CI results.
+The upload folder also includes `walkthrough.mp4` and `playwright-report.html`. Open the report in a browser to inspect the 97 scenarios run against AWS. The public repository links to the hosted video and CI results.
 
 ### Scope
 
-Users can create, import, edit and download Word, plain text and Markdown documents. The app supports renaming, autosave, reopening, search, personal stars, role-based sharing, revocation and conflict recovery. The SQL database persists edits and grants across restarts.
+Users can create, import, edit and download Word, plain text and Markdown documents. The app supports renaming, autosave, reopening, search, personal stars, role-based sharing, revocation, presence, edit markers and conflict recovery. The SQL database persists edits and grants across restarts.
 
-Word files are rebuilt from text, headings, basic styling and simple lists. Table cells become paragraphs. Images, layout and complex styles are omitted. Legacy `.doc` and encrypted files are unsupported.
+Word files are rebuilt from text, headings, basic styling and simple lists. Table cells become paragraphs. Images, layout and complex styles are omitted. Legacy `.doc` and encrypted files are unsupported. PDFs use an A4 layout with bundled Roboto fonts. Some scripts and emoji may be missing.
 
 Imported Markdown autosaves as source. Editing can normalize whitespace and syntax. Underline uses `<u>` tags. Extended syntax such as tables has no dedicated editor.
 
-Identity is simulated. Sharing is between profiles in one browser workspace. Changes from a teammate appear on reopen. Concurrent edits prompt a choice to reload or save a copy. Live merging, production authentication and email invitations are outside this version.
+Identity is simulated. Sharing is between profiles in one browser workspace. A teammate’s saved changes appear automatically when the receiving tab has no pending edits. Concurrent edits prompt a choice to reload or save a copy. Live merging, production authentication and email invitations are outside this version.
 
 **With another two to four hours**, I would cache unsaved drafts per workspace and profile, offer recovery after an offline refresh and show the differences between conflicting versions before asking the writer to choose.
