@@ -11,8 +11,8 @@ Pull requests, application changes on `main` and release tags trigger [GitHub Ac
 With a reviewed commit on `main`, create a new semantic version tag. Choose a version higher than the last release. This example publishes to production.
 
 ```sh
-git tag AjaiaDocs-v1.0.4
-git push origin AjaiaDocs-v1.0.4
+git tag AjaiaDocs-v1.0.5
+git push origin AjaiaDocs-v1.0.5
 ```
 
 1. After verification, GitHub Actions passes the **same** container image to a deployment job restricted to release tags. That job pushes the version to `ghcr.io/aboimpinto/ajaia-docs` using the job token.
@@ -37,4 +37,4 @@ curl -fsS https://ajaia.aboimpinto.cloud-ip.cc/api/health
 curl -fsS https://ajaia.aboimpinto.cloud-ip.cc/
 ```
 
-Inspect the release job, then open a saved document and verify its sharing settings. On the server, inspect `sudo docker logs --tail 100 ajaia-docs`. To revert the application, run `sudo /opt/ajaia-docs/run.sh AjaiaDocs-v1.0.1` with a known-good, locally retained tag compatible with the current schema. An unrelated container or occupied port must be left alone.
+Inspect the release job, then open a saved document and verify its sharing settings. On the server, inspect `sudo docker logs --tail 100 ajaia-docs`. To revert the application, run `sudo /opt/ajaia-docs/run.sh AjaiaDocs-v1.0.3` with a known-good, locally retained tag compatible with the current schema. An unrelated container or occupied port must be left alone.

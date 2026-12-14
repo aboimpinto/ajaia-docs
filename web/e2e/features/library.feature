@@ -41,3 +41,16 @@ Feature: Organize documents
     And I refresh after saving
     Then the body contains "Hello from a phone"
     And the page fits the viewport
+
+  Scenario: Sort the document list in either direction
+    When I choose "Name"
+    Then the first title is "Brand guidelines"
+    When I choose "Name"
+    Then the first title is "Team offsite ideas"
+
+  Scenario: Find and use the search shortcut
+    When I choose "Help and shortcuts"
+    Then the guide explains how to search
+    When I choose "Got it"
+    And I press the search shortcut
+    Then the search field has focus

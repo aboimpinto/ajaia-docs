@@ -82,14 +82,14 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 
 | Executable scenarios | Coverage |
 | --- | --- |
-| [9 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, six formatting options, immediate navigation and conflicting tabs |
+| [13 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, eight formatting options, navigation, undo, offline retry and conflicting tabs |
 | [5 import scenarios](web/e2e/features/import.feature) | UTF-8, literal markup, editing after import, invalid type, empty, oversized and binary files |
-| [4 sharing scenarios](web/e2e/features/sharing.feature) | Editor contributions, viewer restrictions, revocation and a second browser |
-| [5 library scenarios](web/e2e/features/library.feature) | Search, owner filters, stars, deletion and phone layout |
+| [5 sharing scenarios](web/e2e/features/sharing.feature) | Editor contributions, viewer restrictions, downgrading an editor, revocation and a second browser |
+| [7 library scenarios](web/e2e/features/library.feature) | Search, keyboard shortcuts, sort order, owner filters, stars, deletion and phone layout |
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 16 HTTP integration scenarios, 3 unit tests and 23 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 16 HTTP integration scenarios, 3 unit tests and 30 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

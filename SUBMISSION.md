@@ -9,7 +9,7 @@
 | Public source repository | [github.com/aboimpinto/ajaia-docs](https://github.com/aboimpinto/ajaia-docs) |
 | Walkthrough | [Watch the MP4](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
 | Local setup | [README.md](README.md) |
-| Browser tests | [23 Playwright Gherkin scenarios](web/e2e/features) |
+| Browser tests | [30 Playwright Gherkin scenarios](web/e2e/features) |
 | API integration tests | [16 Reqnroll Gherkin scenarios](Tests/Features) |
 | CI/CD | [Release process](deploy/README.md) · [GitHub Actions](https://github.com/aboimpinto/ajaia-docs/actions) |
 
@@ -39,4 +39,4 @@ The app supports rich-text creation and renaming, autosave, reopening, text impo
 
 Identity is simulated. Sharing is between profiles in one browser workspace. Changes from a teammate appear on reopen. Concurrent edits prompt a choice to reload or save a copy. Live merging, production authentication, email invitations and Word import are outside this version.
 
-**With another two to four hours**, I would recover unsaved drafts after an offline refresh, show the differences between conflicting versions and add browser coverage for interrupted network requests.
+**With another two to four hours**, I would cache unsaved drafts per workspace and profile, offer recovery after an offline refresh and show the differences between conflicting versions before asking the writer to choose.

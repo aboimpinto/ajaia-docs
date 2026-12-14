@@ -40,3 +40,11 @@ Feature: Share a draft and enforce the chosen permission
   Scenario: A second reviewer cannot open a private document URL
     When I bookmark this document
     Then an independent browser cannot open the bookmark
+
+  Scenario: The owner can downgrade an editor without removing read access
+    When I give "Leo Park" editor access
+    And I give "Leo Park" viewer access
+    And I switch to "Leo Park"
+    And I open "Team plan" from the list
+    Then the body contains "Meet at noon"
+    And the title and body are read only

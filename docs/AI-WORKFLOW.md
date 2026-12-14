@@ -15,6 +15,8 @@ Codex scaffolded the .NET and React projects, connected Tiptap to the API, wrote
 
 ## Checks
 
+Running the scenarios on AWS exposed a problem that local Docker tests missed. Three scenarios hit the Nginx request limit because scripts and fonts counted toward the API budget. The configuration now applies that limit to API requests alone.
+
 The application was exercised in Chromium at desktop and phone widths, including an import containing literal tags. Separate tabs tested stale saves and copy recovery. Independent browser contexts tested workspace isolation. PostgreSQL integration tests exercise forbidden writes and revocation directly. The release workflow runs these checks with retries disabled for browser scenarios. See the [CI history](https://github.com/aboimpinto/ajaia-docs/actions) for run results.
 
 The scope leaves real authentication, simultaneous merging and recovery after an offline refresh for future work. The review instructions describe these limits.

@@ -60,6 +60,8 @@ const tags: Record<string, string> = {
   'Heading 2': 'h2',
   'Bulleted list': 'ul li',
   'Numbered list': 'ol li',
+  Strikethrough: 's',
+  'Block quote': 'blockquote',
 }
 When('I apply {string} to the text', async ({ page }, format) => {
   await body(page).click()
@@ -204,3 +206,28 @@ Then('the page fits the viewport', async ({ page }) => {
 Then('the word count is {string}', async ({ page }, count) => {
   await expect(page.locator('footer')).toContainText(count)
 })
+
+When('I select the document body', async ({ page }) => {
+  await body(page).click()
+  await page.keyboard.press('ControlOrMeta+a')
+})
+Then('the paragraph is plain text', async ({ page }) => {
+  await expect(body(page).locator('p')).toHaveCount(1)
+  await expect(body(page).locator('p *')).toHaveCount(0)
+})
+When('my browser goes offline', async ({ context }) => context.setOffline(true))
+When('my connection returns', async ({ context }) => context.setOffline(false))
+Then('the save fails visibly', async ({ page }) => {
+  await expect(page.getByRole('status')).toHaveText('Failed')
+  await expect(button(page, 'Retry')).toBeVisible()
+})
+Then('the first title is {string}', async ({ page }, name) => {
+  await expect(library(page).getByRole('link').first()).toHaveAccessibleName(name)
+})
+Then('the guide explains how to search', async ({ page }) => {
+  await expect(page.getByRole('dialog')).toContainText('Search documents')
+})
+When('I press the search shortcut', async ({ page }) => page.keyboard.press('ControlOrMeta+k'))
+Then('the search field has focus', async ({ page }) =>
+  expect(page.getByLabel('Search documents')).toBeFocused(),
+)
