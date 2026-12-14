@@ -221,9 +221,12 @@ static class Routes
         });
     }
 
-    static async Task<IResult> Visit(HttpContext http, DocsDb db, DocumentPresence presence, Guid id, Guid tab)
+    static async Task<IResult> Visit(HttpContext http, DocsDb db, DocumentPresence presence, Guid id, Guid tab, EditLocation? edit)
     {
         var actor = Current(http);
+        if (edit is { Position: < 0 or > 1000000 } or { Version: < 1 } or { End: > 1000000 } ||
+            (edit?.End is int end && (edit.Position == 0 || end <= edit.Position)))
+            return Error("Invalid edit location.");
         // Read the current grants and version without fetching or modifying the document body.
         var doc = await db.Documents.AsNoTracking()
             .Where(d => d.Id == id && d.WorkspaceId == actor.Workspace)
@@ -234,8 +237,8 @@ static class Routes
         roles[doc.OwnerId] = "owner";
         if (!roles.ContainsKey(actor.User)) return Missing();
         http.Response.Headers["X-Document-Version"] = doc.Version.ToString();
-        var active = presence.Visit(actor.Workspace, id, actor.User, tab, roles.Keys.ToArray());
-        return Results.Ok(active.Select(memberId => new { memberId, role = roles[memberId] }));
+        var active = presence.Visit(actor.Workspace, id, actor.User, tab, roles, doc.Version, edit);
+        return Results.Ok(active);
     }
 
     static IResult Leave(HttpContext http, DocumentPresence presence, Guid id, Guid tab)

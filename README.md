@@ -20,7 +20,8 @@ A collaborative editor for small teams. Turn Word, Markdown or plain text into a
 1. As **Maya Chen**, open **Product launch brief**. Choose **Who’s here** beside **Saved** and follow **open another tab**.
 2. In the new tab, switch to **Leo Park** and open **Product launch brief** under **Shared with me**. Leo already has editor access in a fresh workspace.
 3. Return to Maya’s tab. Within a few seconds, the [list of people](docs/screenshots/presence.png) shows Leo and his role. Choose **Done** to see [Leo’s name in the header](docs/screenshots/teammate.png). Tap the green badge to see roles on [small screens](docs/screenshots/presence-mobile.png).
-4. Add a bold line as Leo and wait for **Saved**. It appears in Maya’s tab automatically. Try an underlined reply as Maya.
+4. As Leo, select a few words in the middle of a sentence and choose **Bold**. Maya sees [Leo’s name above the words](docs/screenshots/edit-marker.png). The highlight fades after about seven seconds. Try an underlined reply as Maya.
+5. Type in a list item. The marker shows where typing starts. The new text appears in the other tab after autosave. Neither the tag nor its highlight becomes part of a download.
 
 Each profile appears once, even with several tabs open. A tab with unsaved edits keeps its local draft. If a tab loses its connection, it drops off the list after about 12–16 seconds.
 
@@ -88,7 +89,7 @@ npm run dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite forwards API requests to port 5260. If using a different PostgreSQL instance, set `ConnectionStrings__Docs` for the app and `TEST_POSTGRES` for the test runner. The test account must be able to create databases.
 
-- [40 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
+- [44 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
 - Twelve Vitest tests cover [autosave](web/src/autosave.test.ts) and [Markdown parsing and serialization](web/src/markdown.test.ts).
 - For a manual conflict check, open a document in two tabs. Set the second tab offline in browser developer tools and edit it. Save a change in the first tab. Bring the second tab online and choose **Retry**. **Save a copy** preserves the second draft without overwriting the first.
 
@@ -120,13 +121,14 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 | [4 Word scenarios](web/e2e/features/word.feature) | Upload, drop, formatting, reopen, download, reimport, sharing, damaged and oversized files |
 | [21 Markdown scenarios](web/e2e/features/markdown.feature) | Import, all toolbar styles, autosave, collaboration, conflict recovery, download, source checks and reimport |
 | [5 presence scenarios](web/e2e/features/presence.feature) | Two profiles, duplicate tabs, document isolation, revocation and offline expiry with rejoining |
+| [6 edit marker scenarios](web/e2e/features/markers.feature) | Typing, title changes, forward and backward selections, mid-sentence insertion, expiry, phone layout and downloads |
 | [4 automatic update scenarios](web/e2e/features/sync.feature) | Two editors exchanging formatted changes in all three formats and a viewer following edits without a reload |
 | [5 sharing scenarios](web/e2e/features/sharing.feature) | Editor contributions, viewer restrictions, downgrading an editor, revocation and a second browser |
 | [7 library scenarios](web/e2e/features/library.feature) | Search, keyboard shortcuts, sort order, owner filters, stars, deletion and phone layout |
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 40 HTTP integration scenarios, 12 unit tests and 80 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 44 HTTP integration scenarios, 12 unit tests and 86 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

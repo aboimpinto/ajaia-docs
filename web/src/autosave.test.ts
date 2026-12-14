@@ -2,7 +2,7 @@ import { expect, it, vi } from 'vitest'
 import { Autosave } from './autosave'
 import { RequestError, blank } from './api'
 
-const draft = (title: string) => ({ title, content: blank })
+const draft = (title: string) => ({ title, content: blank, location: { position: 0 } })
 
 it('keeps only the latest queued edit and saves against the acknowledged version', async () => {
   let acknowledge!: (response: { version: number }) => void

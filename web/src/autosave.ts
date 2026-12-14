@@ -1,7 +1,8 @@
 import type { JSONContent } from '@tiptap/react'
 import { RequestError } from './api'
 
-type Draft = { title: string; content: JSONContent }
+export type EditRange = { position: number; end?: number }
+type Draft = { title: string; content: JSONContent; location: EditRange }
 type Save = (draft: Draft, version: number) => Promise<{ version: number }>
 export type Status = 'Saved' | 'Unsaved' | 'Saving…' | 'Conflict' | 'Failed'
 
@@ -19,6 +20,10 @@ export class Autosave {
     this.version = version
     this.write = write
     this.report = report
+  }
+
+  get savedVersion() {
+    return this.version
   }
 
   get dirty() {

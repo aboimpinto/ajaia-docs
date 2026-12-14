@@ -1,5 +1,6 @@
 import FileIcon from './FileIcon'
 import Presence from './Presence'
+import EditMarkers from './EditMarkers'
 import { usePresence } from './usePresence'
 import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState, type Editor as TextEditor } from '@tiptap/react'
@@ -13,7 +14,7 @@ import { downloadDocument } from './download'
 import { downloadFormat } from './fileFormat'
 import { markdownExtensions, parseMarkdown, serializeMarkdown } from './markdown'
 import Toolbar from './Toolbar'
-import { Autosave, type Status } from './autosave'
+import { Autosave, type EditRange, type Status } from './autosave'
 
 function WordCount({ editor }: { editor: TextEditor }) {
   const words = useEditorState({
@@ -53,14 +54,14 @@ export default function Editor({
   const editable = owner || doc.grants.some((g) => g.memberId === me.id && g.role === 'editor')
   const path = root + '/' + doc.id
   const titleInput = useRef<HTMLTextAreaElement>(null)
-  const { roster, notifySaved } = usePresence(doc.id, me.id, receiveVersion)
+  const { roster, markEdit } = usePresence(doc.id, me.id, receiveVersion)
   const [save] = useState(
     () =>
       new Autosave(
         initial.version,
-        async (draft, version) => {
-          const result = await api<{ version: number }>(path, 'PUT', { ...draft, version })
-          notifySaved()
+        async ({ title, content, location }, version) => {
+          const result = await api<{ version: number }>(path, 'PUT', { title, content, version })
+          markEdit(result.version, location, true)
           return result
         },
         (state, message) => {
@@ -76,6 +77,28 @@ export default function Editor({
   const [model] = useState(() =>
     markdown ? parseMarkdown(initial.content.text ?? '').toJSON() : initial.content,
   )
+  // While typing, point to the start of the change in the last shared version.
+  // After autosave, the marker moves to the new caret position.
+  const typing = useRef<{ version: number; location: EditRange; sent: number } | null>(null)
+  function recordEdit(name: string, location: EditRange, before: EditRange = location) {
+    const now = performance.now()
+    const prior = typing.current
+    const version = save.savedVersion
+    if (
+      !prior ||
+      !save.dirty ||
+      prior.version !== version ||
+      (location.position === 0) !== (prior.location.position === 0)
+    ) {
+      typing.current = { version, location: before, sent: now }
+      markEdit(version, before)
+    } else if (now - prior.sent > 3000) {
+      prior.sent = now
+      markEdit(version, prior.location)
+    }
+    save.queue({ title: name, content: content.current, location })
+  }
+
   const editor = useEditor({
     extensions: [
       ...(markdown
@@ -102,15 +125,22 @@ export default function Editor({
         spellcheck: 'true',
       },
     },
-    onUpdate: ({ editor }) => {
+    onUpdate: ({ editor, transaction }) => {
       if (!editable) return
       content.current = markdown
         ? { type: 'markdown', text: serializeMarkdown(editor.state.doc) }
         : editor.getJSON()
-      save.queue({
-        title: titleInput.current?.value.trim() || 'Untitled document',
-        content: content.current,
-      })
+      // Use ordered boundaries so dragging backwards highlights the same phrase.
+      const { from, to } = editor.state.selection
+      const position = Math.max(1, from)
+      const inverse = transaction.mapping.invert()
+      const prior = Math.max(1, inverse.map(position, -1))
+      const end = inverse.map(to, 1)
+      recordEdit(
+        titleInput.current?.value.trim() || 'Untitled document',
+        { position, end: to > position ? to : undefined },
+        { position: prior, end: end > prior ? end : undefined },
+      )
     },
   })
   useEffect(() => {
@@ -314,7 +344,7 @@ export default function Editor({
               setTitle(value)
               const name = value.trim() || 'Untitled document'
               setDoc((d) => ({ ...d, title: name }))
-              save.queue({ title: name, content: content.current })
+              recordEdit(name, { position: 0 })
             }}
             onBlur={() => setTitle(title.trim() || 'Untitled document')}
             onKeyDown={(e) => {
@@ -326,6 +356,15 @@ export default function Editor({
             }}
           />
           <EditorContent editor={editor} />
+          {editor && status === 'Saved' && (
+            <EditMarkers
+              editor={editor}
+              roster={roster}
+              version={save.savedVersion}
+              team={team}
+              me={me.id}
+            />
+          )}
         </div>
       </div>
       <footer>

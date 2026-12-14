@@ -53,13 +53,17 @@ The [editor](../web/src/usePresence.ts) checks in every four seconds with a rand
 
 The [presence service](../Api/DocumentPresence.cs) tracks tabs in memory on the single AWS app instance. Leaving sends a best-effort removal request. A missed disconnect expires after 12 seconds. Background tabs that browsers suspend can disappear until they resume. A restart clears the list and open tabs repopulate it on their next check. This kept the feature independent of autosave and avoided a new service. Multiple instances would need shared presence storage.
 
+An editor can include the saved version and a position or selection range in a check-in. During typing, the marker starts at the change in the last shared version. After autosave, it moves to the saved position. The server drops markers after seven seconds, on version mismatch or when the writer loses edit access. These signals contain no draft text.
+
+The [marker](../web/src/EditMarkers.tsx) uses ProseMirror positions so each browser can measure the text in its own layout, including [wrapped lines on phones](screenshots/edit-marker-mobile.png). A temporary CSS highlight marks the formatted words in supporting browsers. The name stays outside the editable content and disappears while the receiving tab has unsaved work.
+
 ## Protecting a draft
 
 1. The editor waits 550 ms after a change before saving. It sends one write at a time and retains the newest queued snapshot. Using **Back to documents** or switching profiles waits for pending saves.
 2. The API locks the document row in a short transaction, reads current grants and checks the version supplied by the browser. This orders saves against revocations. A successful edit increments the version.
 3. A stale save receives HTTP 409. Its author can keep a separate copy or reload the saved version. Network failures leave the draft in memory for retry. Refreshing despite an unsaved-changes warning can lose that draft.
 
-When another tab joins or saves, it sends a signal through `BroadcastChannel` to trigger an early check. The signal carries no names or document content. The periodic check also works if the browser misses a signal.
+When another tab joins, edits or saves, it sends a signal through `BroadcastChannel` to trigger an early check. The signal carries no names or document content. The periodic check also works if the browser misses a signal.
 
 The [editor](../web/src/Editor.tsx) fetches a newer version only when it has no pending edits. It checks again after the request in case the writer started typing. Applying remote content skips undo history and autosave so the receiving tab does not write it back. [Two-tab scenarios](../web/e2e/features/sync.feature) check changes in both directions and read-only access.
 

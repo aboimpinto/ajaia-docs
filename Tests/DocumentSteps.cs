@@ -104,8 +104,37 @@ public sealed class DocumentSteps : IDisposable
     public async Task ActiveRoles(string expected)
     {
         Assert.Equal(version.ToString(), response.Headers.GetValues("X-Document-Version").Single());
-        var active = await response.Content.ReadFromJsonAsync<JsonElement>();
+        var active = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
         Assert.Equal(expected.Split(','), active.EnumerateArray().Select(p => p.GetProperty("role").GetString()));
+    }
+
+    [When("{word} reports editing position {int} on version {int} from tab {int}")]
+    public async Task Editing(string name, int position, int revision, int tab)
+    {
+        response = await As(name).PutAsJsonAsync(PresencePath(tab), new { version = revision, position });
+        response.EnsureSuccessStatusCode();
+    }
+
+    [When("Maya sends a marker ending before it starts")]
+    public async Task InvalidRange() =>
+        response = await As("Maya").PutAsJsonAsync(PresencePath(1), new { version, position = 4, end = 2 });
+
+    [Then("the only marker is at position {int} on version {int}")]
+    public async Task EditAt(int position, int revision)
+    {
+        var active = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
+        var person = Assert.Single(active.EnumerateArray(), v => v.GetProperty("edit").ValueKind != JsonValueKind.Null);
+        var edit = person.GetProperty("edit");
+        Assert.Equal(position, edit.GetProperty("position").GetInt32());
+        Assert.Equal(revision, edit.GetProperty("version").GetInt32());
+        Assert.InRange(person.GetProperty("remainingMs").GetInt32(), 1, 7000);
+    }
+
+    [Then("there are no edit markers")]
+    public async Task NoEditMarkers()
+    {
+        var active = JsonSerializer.Deserialize<JsonElement>(await response.Content.ReadAsStringAsync());
+        Assert.All(active.EnumerateArray(), person => Assert.Equal(JsonValueKind.Null, person.GetProperty("edit").ValueKind));
     }
 
     [Then("{word} cannot see who is present")]

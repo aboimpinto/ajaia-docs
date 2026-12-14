@@ -643,3 +643,151 @@ Then('the other tab displays {string} underlined', async ({ scenario }, text) =>
   await expect(body(scenario.other!).locator('u')).toHaveText(text, { timeout: 9000 })
   await saved(scenario.other!)
 })
+
+async function expectMarker(page: Page, member: string, target: Locator, area = 'line') {
+  const label = member + (area === 'title' ? ' edited the title' : ' edited this line')
+  const tag = page.getByRole('img', { name: label }).locator('.edit-tag')
+  await expect(tag).toBeVisible({ timeout: 6500 })
+  const line = (await target.boundingBox())!
+  const box = (await tag.boundingBox())!
+  const above = (await tag.locator('..').getAttribute('data-placement')) !== 'beside'
+  if (above) {
+    expect(Math.abs(box.y + box.height - line.y)).toBeLessThan(5)
+    expect(Math.abs(box.x - line.x)).toBeLessThan(5)
+  } else {
+    const center = box.y + box.height / 2
+    expect(center).toBeGreaterThan(line.y)
+    expect(center).toBeLessThan(line.y + line.height)
+  }
+  expect(box.x + box.width).toBeLessThanOrEqual(page.viewportSize()!.width)
+}
+Then('I see {string} beside {string}', async ({ page }, member, text) => {
+  await expectMarker(page, member, body(page).getByText(text, { exact: true }))
+})
+Then('the other tab sees {string} beside {string}', async ({ scenario }, member, text) => {
+  const other = scenario.other!
+  await expectMarker(other, member, body(other).getByText(text, { exact: true }))
+})
+When('the other tab changes the title to {string}', async ({ scenario }, name) => {
+  await title(scenario.other!).fill(name)
+  await saved(scenario.other!)
+})
+Then('I see {string} beside the title {string}', async ({ page }, member, name) => {
+  await expect(title(page)).toHaveValue(name, { timeout: 9000 })
+  await expectMarker(page, member, title(page), 'title')
+})
+When('the other tab adds {string} to the second bullet', async ({ scenario }, text) => {
+  const other = scenario.other!
+  await body(other).locator('li').nth(1).click()
+  await other.keyboard.press('End')
+  await other.keyboard.insertText(' ' + text)
+  await saved(other)
+})
+Then('I see {string} beside the second bullet ending in {string}', async ({ page }, member, text) => {
+  const bullet = body(page).locator('li').nth(1)
+  await expect(bullet).toContainText(text, { timeout: 9000 })
+  await expectMarker(page, member, bullet)
+  const tag = page.locator('.edit-tag')
+  const box = (await tag.boundingBox())!
+  const lastCharacter = await bullet.evaluate((element) => {
+    const range = document.createRange()
+    range.selectNodeContents(element)
+    const line = Array.from(range.getClientRects()).at(-1)!
+    return { top: line.top, bottom: line.bottom, right: line.right }
+  })
+  const center = box.y + box.height / 2
+  expect(center).toBeGreaterThanOrEqual(lastCharacter.top)
+  expect(center).toBeLessThanOrEqual(lastCharacter.bottom)
+  expect(box.x).toBeGreaterThan(lastCharacter.right)
+})
+Then('the writer does not see their own tag', async ({ scenario }) => {
+  await expect(scenario.other!.locator('.edit-tag')).toHaveCount(0)
+})
+Then('the tag disappears while the teammate stays present', async ({ page }) => {
+  await expect(page.locator('.edit-tag')).toBeHidden({ timeout: 11000 })
+  await expect(presenceButton(page)).toContainText('Leo Park is here')
+})
+Then('the download contains {string} without the tag {string}', async ({ scenario }, text, member) => {
+  expect(scenario.download?.text).toContain(text)
+  expect(scenario.download?.text).not.toContain(member)
+})
+
+When('Leo starts typing in the second bullet', async ({ scenario }) => {
+  const other = scenario.other!
+  await expect(presenceButton(other)).toContainText('Maya Chen is here')
+  await body(other).locator('li').nth(1).click()
+  await other.keyboard.press('End')
+})
+Then('I see his tag before the unsaved words arrive', async ({ page, scenario }) => {
+  const other = scenario.other!
+  const bullet = body(page).locator('li').nth(1)
+  const original = await bullet.innerText()
+  await Promise.all([
+    other.keyboard.type(' Review the route together', { delay: 110 }),
+    (async () => {
+      await expectMarker(page, 'Leo Park', bullet)
+      await expect(other.getByRole('status')).toHaveText('Unsaved')
+      await expect(bullet).toHaveText(original)
+    })(),
+  ])
+  await saved(other)
+})
+
+async function goToPhrase(page: Page, phrase: string, backwards: boolean) {
+  const listItem = body(page).locator('li').nth(1)
+  const index = (await listItem.innerText()).indexOf(phrase)
+  expect(index).toBeGreaterThan(0)
+  await listItem.click()
+  await page.keyboard.press('Home')
+  const start = backwards ? index + phrase.length : index
+  for (let n = 0; n < start; n++) await page.keyboard.press('ArrowRight')
+}
+When(
+  'the other tab selects {string} {word} in the second bullet and makes it bold',
+  async ({ scenario }, phrase, direction) => {
+    const other = scenario.other!
+    const backwards = direction === 'backwards'
+    await goToPhrase(other, phrase, backwards)
+    for (let n = 0; n < phrase.length; n++)
+      await other.keyboard.press(backwards ? 'Shift+ArrowLeft' : 'Shift+ArrowRight')
+    await button(other, 'Bold').click()
+    await expect(body(other).locator('li strong')).toHaveText(phrase)
+    await saved(other)
+  },
+)
+Then('I see {string} above the bold phrase {string}', async ({ page }, member, phrase) => {
+  const bold = body(page).locator('li strong')
+  await expect(bold).toHaveText(phrase, { timeout: 9000 })
+  await expectMarker(page, member, bold)
+  await expect(page.locator('.edit-marker')).toHaveAttribute('data-placement', 'above')
+})
+Then('only {string} is highlighted', async ({ page }, phrase) => {
+  const highlighted = await page.evaluate(() =>
+    Array.from(CSS.highlights.values()).flatMap((h) => Array.from(h, (range) => range.toString())),
+  )
+  expect(highlighted).toEqual([phrase])
+})
+When(
+  'the other tab inserts {string} before {string} in the second bullet',
+  async ({ scenario }, text, phrase) => {
+    const other = scenario.other!
+    await goToPhrase(other, phrase, false)
+    await other.keyboard.insertText(text)
+    await saved(other)
+  },
+)
+Then('I see {string} above the insertion before {string}', async ({ page }, member, phrase) => {
+  const bullet = body(page).locator('li p').nth(1)
+  await expect(bullet).toContainText('exactly ' + phrase, { timeout: 9000 })
+  const caret = await bullet.evaluate((p, value) => {
+    const range = document.createRange()
+    range.setStart(p.firstChild!, p.textContent!.indexOf(value))
+    range.collapse(true)
+    return range.getBoundingClientRect().toJSON()
+  }, phrase)
+  const tag = page.getByRole('img', { name: member + ' edited this line' }).locator('.edit-tag')
+  await expect(tag).toBeVisible()
+  const box = (await tag.boundingBox())!
+  expect(Math.abs(box.x - caret.x)).toBeLessThan(4)
+  expect(Math.abs(box.y + box.height - caret.y)).toBeLessThan(4)
+})

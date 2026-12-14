@@ -2,26 +2,48 @@ using Microsoft.Extensions.Caching.Memory;
 
 namespace Ajaia;
 
-// Presence belongs to an open tab, not a saved revision. The demo runs one app instance.
-// A short lease covers lost disconnects without storing activity in PostgreSQL.
+// Zero denotes the title. Positive positions are offsets in a specific ProseMirror document.
+record EditLocation(int Version, int Position, int? End = null);
+record Visitor(int MemberId, string Role, EditLocation? Edit, int RemainingMs);
+
 sealed class DocumentPresence(IMemoryCache cache, TimeProvider clock)
 {
     static readonly TimeSpan Lease = TimeSpan.FromSeconds(12);
+    static readonly TimeSpan Marker = TimeSpan.FromSeconds(7);
     readonly object gate = new();
 
-    public int[] Visit(Guid workspace, Guid document, int member, Guid tab, int[] allowed)
+    record VisitState(DateTimeOffset Expires, EditLocation? Edit, DateTimeOffset EditExpires);
+
+    public Visitor[] Visit(Guid workspace, Guid document, int member, Guid tab,
+        Dictionary<int, string> roles, int version, EditLocation? edit)
     {
         lock (gate)
         {
             var now = clock.GetUtcNow();
             var key = (workspace, document);
-            var visits = cache.Get<Dictionary<(int Member, Guid Tab), DateTimeOffset>>(key) ?? [];
-            foreach (var (person, expires) in visits)
-                if (expires <= now || !allowed.Contains(person.Member)) visits.Remove(person);
+            var visits = cache.Get<Dictionary<(int Member, Guid Tab), VisitState>>(key) ?? [];
+            foreach (var (person, state) in visits)
+            {
+                if (state.Expires <= now || !roles.TryGetValue(person.Member, out var role))
+                    visits.Remove(person);
+                else if (state.Edit != null &&
+                         (state.EditExpires <= now || role == "viewer" || state.Edit.Version != version))
+                    visits[person] = state with { Edit = null, EditExpires = default };
+            }
 
-            visits[(member, tab)] = now + Lease;
+            // A regular check-in keeps a tab present without extending its last edit.
+            var current = visits.GetValueOrDefault((member, tab)) ?? new VisitState(default, null, default);
+            if (edit?.Version == version && roles[member] != "viewer")
+                current = current with { Edit = edit, EditExpires = now + Marker };
+            visits[(member, tab)] = current with { Expires = now + Lease };
             cache.Set(key, visits, Lease);
-            return visits.Keys.Select(v => v.Member).Distinct().Order().ToArray();
+
+            return visits.GroupBy(pair => pair.Key.Member).OrderBy(group => group.Key).Select(group =>
+            {
+                var latest = group.MaxBy(pair => pair.Value.EditExpires).Value;
+                return new Visitor(group.Key, roles[group.Key], latest.Edit,
+                    latest.Edit == null ? 0 : (int)(latest.EditExpires - now).TotalMilliseconds);
+            }).ToArray();
         }
     }
 
@@ -30,7 +52,7 @@ sealed class DocumentPresence(IMemoryCache cache, TimeProvider clock)
         lock (gate)
         {
             var key = (workspace, document);
-            var visits = cache.Get<Dictionary<(int Member, Guid Tab), DateTimeOffset>>(key);
+            var visits = cache.Get<Dictionary<(int Member, Guid Tab), VisitState>>(key);
             visits?.Remove((member, tab));
         }
     }

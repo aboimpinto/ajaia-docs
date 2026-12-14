@@ -82,3 +82,98 @@
     display: none;
   }
 }
+
+/* A separate layer keeps names and carets out of selection, undo and downloads. */
+.paper {
+  position: relative;
+}
+.edit-marker {
+  --writer: #5a47c9;
+  position: absolute;
+  inset-inline: 0;
+  height: var(--height);
+  transform: translateY(-50%);
+  pointer-events: none;
+  user-select: none;
+  z-index: 1;
+}
+.writer-2 {
+  --writer: #b24b0b;
+}
+.writer-3 {
+  --writer: #067661;
+}
+.edit-marker::before,
+.edit-marker::after,
+.edit-tag {
+  position: absolute;
+  top: 50%;
+  transform: translateY(-50%);
+}
+.edit-marker::before,
+.edit-marker::after {
+  content: '';
+  height: var(--height);
+  border-radius: 2px;
+}
+.edit-marker::before {
+  left: 1%;
+  width: 98%;
+  background: var(--writer);
+  opacity: 0.055;
+}
+.edit-marker::after {
+  left: var(--caret);
+  width: 2px;
+  background: var(--writer);
+}
+.edit-tag {
+  left: var(--label);
+  padding: 3px 8px;
+  border-radius: 6px;
+  background: var(--writer);
+  color: white;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 16px;
+  white-space: nowrap;
+}
+.edit-initials,
+.edit-marker[data-size='first'] .edit-name span,
+.edit-marker[data-size='compact'] .edit-name {
+  display: none;
+}
+.edit-marker[data-size='compact'] .edit-tag {
+  width: 18px;
+  padding: 1px 0;
+  text-align: center;
+  font-size: 9px;
+}
+.edit-marker[data-size='compact'] .edit-initials {
+  display: inline;
+}
+.edit-marker[data-selection='true']::before {
+  display: none;
+}
+.edit-marker:not([data-placement='beside']) .edit-tag {
+  top: 0;
+  transform: translateY(-100%);
+  padding: 1px 6px;
+  border-radius: 4px 4px 4px 0;
+  font-size: 11px;
+  line-height: 14px;
+}
+.edit-marker[data-placement='wrapped'] .edit-tag {
+  font-size: 10px;
+  line-height: 12px;
+  padding-block: 0;
+}
+::highlight(writer-1) {
+  background-color: #ddd7ff;
+}
+::highlight(writer-2) {
+  background-color: #ffdfc2;
+}
+::highlight(writer-3) {
+  background-color: #b8f2df;
+}

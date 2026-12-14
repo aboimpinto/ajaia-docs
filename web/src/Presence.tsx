@@ -74,8 +74,8 @@ export default function Presence({ roster, me, team }: { roster: Roster; me: Mem
             )}
           </div>
           <p className="hint">
-            Saved changes appear automatically when you have no pending edits. Simultaneous edits are
-            kept separate.
+            A colored name marks the last line a teammate edited. Saved changes appear automatically when
+            you have no pending edits.
           </p>
           {active.length === 1 && (
             <p className="hint">

@@ -1,12 +1,19 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { root } from './api'
+import type { EditRange } from './autosave'
 
-type Visitor = { memberId: number; role: 'owner' | 'editor' | 'viewer' }
+type EditLocation = EditRange & { version: number }
+type Visitor = {
+  memberId: number
+  role: 'owner' | 'editor' | 'viewer'
+  edit?: EditLocation | null
+  remainingMs: number
+}
 export type Roster = Visitor[] | 'checking' | 'offline' | 'unavailable'
 
 export function usePresence(documentId: string, memberId: number, onVersion: (version: number) => void) {
   const receive = useEffectEvent(onVersion)
-  const channel = useRef<BroadcastChannel | null>(null)
+  const publish = useRef<((edit: EditLocation, saved: boolean) => void) | null>(null)
   const [roster, setRoster] = useState<Roster>('checking')
   useEffect(() => {
     // Capture the profile now. Switching accounts changes sessionStorage before pagehide.
@@ -14,21 +21,45 @@ export function usePresence(documentId: string, memberId: number, onVersion: (ve
     // Tabs only signal that something changed. All names and content come from authorized requests.
     const peers =
       typeof BroadcastChannel === 'undefined' ? null : new BroadcastChannel('ajaia:' + documentId)
-    channel.current = peers
     const headers = { 'X-Profile': String(memberId) }
     let stopped = false
     let visiting = false
     let joined = false
     let announced = false
     let timer: number
+    let hasPeers = false
+    let pending: EditLocation | undefined
+    let refresh = false
+    // Coalesce updates while a check-in is in flight. Never send the actual draft.
+    publish.current = (edit, saved) => {
+      if (stopped) return
+      if (!hasPeers) {
+        if (saved) peers?.postMessage('saved')
+        return
+      }
+      pending = edit
+      void visit()
+    }
 
     async function visit() {
-      if (stopped || visiting) return
+      if (stopped) return
+      if (visiting) {
+        refresh = true
+        return
+      }
+      const edit = pending
+      pending = undefined
+      refresh = false
       visiting = true
       joined = true
       window.clearTimeout(timer)
       try {
-        const response = await fetch(url, { method: 'PUT', headers, signal: AbortSignal.timeout(6000) })
+        const response = await fetch(url, {
+          method: 'PUT',
+          headers: edit ? { ...headers, 'Content-Type': 'application/json' } : headers,
+          body: JSON.stringify(edit),
+          signal: AbortSignal.timeout(6000),
+        })
         if ([401, 403, 404].includes(response.status)) {
           if (!stopped) setRoster('unavailable')
           stopped = true
@@ -37,7 +68,9 @@ export function usePresence(documentId: string, memberId: number, onVersion: (ve
         if (!response.ok) throw new Error()
         const people: Visitor[] = await response.json()
         if (stopped) return
+        hasPeers = people.some((person) => person.memberId !== memberId)
         setRoster(people)
+        if (edit) peers?.postMessage('editing')
         receive(Number(response.headers.get('X-Document-Version')))
         if (!announced) {
           announced = true
@@ -47,7 +80,7 @@ export function usePresence(documentId: string, memberId: number, onVersion: (ve
         if (!stopped) setRoster('offline')
       } finally {
         visiting = false
-        if (!stopped) timer = window.setTimeout(visit, 4000)
+        if (!stopped) timer = window.setTimeout(visit, refresh ? 0 : 4000)
       }
     }
 
@@ -55,7 +88,7 @@ export function usePresence(documentId: string, memberId: number, onVersion: (ve
       if (stopped && !joined) return
       stopped = true
       window.clearTimeout(timer)
-      channel.current = null
+      publish.current = null
       peers?.close()
       if (joined) {
         joined = false
@@ -78,5 +111,9 @@ export function usePresence(documentId: string, memberId: number, onVersion: (ve
       leave()
     }
   }, [documentId, memberId])
-  return { roster, notifySaved: () => channel.current?.postMessage('saved') }
+  return {
+    roster,
+    markEdit: (version: number, location: EditRange, saved = false) =>
+      publish.current?.({ version, ...location }, saved),
+  }
 }
