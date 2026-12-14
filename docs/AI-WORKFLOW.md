@@ -20,6 +20,8 @@ Codex scaffolded the .NET and React projects, connected Tiptap to the API, wrote
 
 ## Checks
 
+I chose Gherkin so the tests use the same language as the requirements. The Given, When and Then steps make it easy to compare each scenario with the expected user behavior. I used Playwright to check UX quality by running those scenarios in a real browser. For example, the [document creation tests](../web/e2e/features/create.feature) verify that pressing Escape returns focus to **New document**, that the menu fits on a phone screen and that the downloaded file matches the format the user selected.
+
 Running the scenarios on AWS exposed a problem that local Docker tests missed. Three scenarios hit the Nginx request limit because scripts and fonts counted toward the API budget. The configuration now applies that limit to API requests alone. The original 30 browser scenarios passed on the live site after the change.
 
 Codex rendered the downloaded Word file in LibreOffice to check the changed text, headings, emphasis and lists independently of the app’s own importer. The application was exercised in Chromium at desktop and phone widths, including an import containing literal tags. Separate tabs tested stale saves and copy recovery. Independent browser contexts tested workspace isolation. PostgreSQL integration tests exercise forbidden writes and revocation directly. The release workflow runs these checks with retries disabled for browser scenarios. See the [CI history](https://github.com/aboimpinto/ajaia-docs/actions) for run results.
