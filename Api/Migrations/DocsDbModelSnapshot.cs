@@ -35,6 +35,13 @@ namespace Api.Migrations
                     b.Property<int>("Cover")
                         .HasColumnType("integer");
 
+                    b.Property<string>("FileType")
+                        .IsRequired()
+                        .ValueGeneratedOnAdd()
+                        .HasMaxLength(3)
+                        .HasColumnType("character varying(3)")
+                        .HasDefaultValue("doc");
+
                     b.Property<int>("OwnerId")
                         .HasColumnType("integer");
 

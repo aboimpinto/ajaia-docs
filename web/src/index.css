@@ -41,6 +41,10 @@ input:focus-visible {
   outline: 3px solid #92afff;
   outline-offset: 2px;
 }
+.file-icon {
+  display: inline-flex;
+  flex: none;
+}
 button svg,
 a svg {
   flex: none;
@@ -488,7 +492,7 @@ footer {
   }
   .profile .user-label,
   .profile > svg,
-  .editor-top > img,
+  .editor-top > .file-icon,
   .editor-name .icon {
     display: none;
   }

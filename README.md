@@ -17,6 +17,8 @@ A collaborative editor for small teams. Turn Markdown or plain text into a worki
 
 ### File support
 
+The blue **DOC** icon identifies a native Ajaia document, purple **MD** marks Markdown, and teal **TXT** marks a plain-text import. The icons follow the document across renames, stars, and sharing. Text files imported before version 1.0.6 show DOC because earlier versions discarded their origin.
+
 Import one non-empty UTF-8 `.md` or `.txt` file up to 100 KB (102,400 bytes) and 4,000 lines. The filename becomes the title. Word files are unsupported.
 
 - **Markdown** opens as [formatted, editable text](docs/screenshots/markdown.png) and autosaves as Markdown source. The editor supports headings 1–6, emphasis, lists, quotes, code, links and strikethrough. Underline uses `<u>…</u>`. Other HTML stays inert. Images appear as labels to avoid fetching remote content.
@@ -91,6 +93,7 @@ Run `npm run e2e -- markdown` for the Markdown scenarios alone. Run `npx playwri
 | Executable scenarios | Coverage |
 | --- | --- |
 | [13 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, eight formatting options, navigation, undo, offline retry and conflicting tabs |
+| [3 file icon scenarios](web/e2e/features/file-types.feature) | Native documents and imported files across rename, refresh, starring and sharing |
 | [5 import scenarios](web/e2e/features/import.feature) | UTF-8, literal markup, editing after import, invalid type, empty, oversized and binary files |
 | [21 Markdown scenarios](web/e2e/features/markdown.feature) | Import, all toolbar styles, autosave, collaboration, conflict recovery, download, source checks and reimport |
 | [5 sharing scenarios](web/e2e/features/sharing.feature) | Editor contributions, viewer restrictions, downgrading an editor, revocation and a second browser |
@@ -98,7 +101,7 @@ Run `npm run e2e -- markdown` for the Markdown scenarios alone. Run `npx playwri
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 19 HTTP integration scenarios, 10 unit tests and 51 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 19 HTTP integration scenarios, 10 unit tests and 54 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

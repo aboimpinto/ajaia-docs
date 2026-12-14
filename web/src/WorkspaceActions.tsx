@@ -1,5 +1,6 @@
+import FileIcon from './FileIcon'
 import { useRef, useState } from 'react'
-import { UploadCloud, FileText, MoreHorizontal, Share2, Star, Trash2, ExternalLink } from 'lucide-react'
+import { UploadCloud, MoreHorizontal, Share2, Star, Trash2, ExternalLink } from 'lucide-react'
 import * as Menu from '@radix-ui/react-dropdown-menu'
 import { Modal } from './controls'
 import { api, root, type Doc } from './api'
@@ -70,7 +71,11 @@ export function ImportDialog({ close }: { close: () => void }) {
           choose(e.dataTransfer.files[0])
         }}
       >
-        {file ? <FileText size={28} /> : <UploadCloud size={28} />}
+        {file ? (
+          <FileIcon type={/\.md$/i.test(file.name) ? 'md' : 'txt'} size={42} />
+        ) : (
+          <UploadCloud size={28} />
+        )}
         {file ? file.name : 'Drop a file here or browse'}
         <small>.txt or .md · UTF-8 · 100 KB max · 4,000 lines</small>
       </button>

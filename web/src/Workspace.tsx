@@ -1,3 +1,4 @@
+import FileIcon from './FileIcon'
 import { useState, useEffect, useRef } from 'react'
 import {
   ArrowDown,
@@ -5,7 +6,6 @@ import {
   ChevronDown,
   CircleHelp,
   Files,
-  FileText,
   Folder,
   LockKeyhole,
   Menu,
@@ -210,8 +210,8 @@ export default function Workspace({
           <nav className="shortcuts" aria-label="Starred shortcuts">
             <h2>Starred</h2>
             {starred.slice(0, 5).map((d) => (
-              <a key={d.id} href={'?doc=' + d.id} title={d.title}>
-                <FileText size={17} />
+              <a key={d.id} href={'?doc=' + d.id} title={d.title} aria-label={d.title}>
+                <FileIcon type={d.fileType} size={24} />
                 <span className="truncate">{d.title}</span>
               </a>
             ))}
@@ -263,7 +263,10 @@ export default function Workspace({
                     <a href={'?doc=' + d.id}>
                       <Cover index={d.cover} />
                       <div className="caption">
-                        <strong className="truncate">{d.title}</strong>
+                        <div className="card-name">
+                          <FileIcon type={d.fileType} size={25} />
+                          <strong className="truncate">{d.title}</strong>
+                        </div>
                         <small>
                           <Avatar member={person(d.ownerId)} />
                           {isMine(d) ? 'You' : person(d.ownerId).name}
@@ -308,9 +311,7 @@ export default function Workspace({
                   aria-label={d.title}
                   aria-description={d.starred ? 'Starred' : undefined}
                 >
-                  <span className={'page-icon tint' + d.cover}>
-                    <FileText size={20} />
-                  </span>
+                  <FileIcon type={d.fileType} />
                   <span className="truncate">{d.title}</span>
                   {d.starred && <Star aria-label="Starred" size={15} className="gold" />}
                 </a>

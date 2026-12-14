@@ -11,8 +11,8 @@ Pull requests, application changes on `main` and release tags trigger [GitHub Ac
 With a reviewed commit on `main`, create a new semantic version tag. Choose a version higher than the last release. This example publishes to production.
 
 ```sh
-git tag AjaiaDocs-v1.0.6
-git push origin AjaiaDocs-v1.0.6
+git tag AjaiaDocs-v1.0.7
+git push origin AjaiaDocs-v1.0.7
 ```
 
 1. After verification, GitHub Actions passes the **same** container image to a deployment job restricted to release tags. That job pushes the version to `ghcr.io/aboimpinto/ajaia-docs` using the job token.

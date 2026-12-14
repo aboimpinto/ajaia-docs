@@ -1,5 +1,5 @@
 import { readFile } from 'node:fs/promises'
-import { expect, type Page } from '@playwright/test'
+import { expect, type Page, type Locator } from '@playwright/test'
 import { createBdd, test as base } from 'playwright-bdd'
 
 type Scenario = {
@@ -187,9 +187,11 @@ Then('the library reports no matches', async ({ page }) =>
 Then('the original document count is unchanged', async ({ scenario, page }) =>
   expect(library(page).getByRole('link')).toHaveCount(scenario.count),
 )
-Then('only {string} is listed', async ({ page }, name) =>
-  expect(library(page).getByRole('link')).toHaveText([name]),
-)
+Then('only {string} is listed', async ({ page }, name) => {
+  const links = library(page).getByRole('link')
+  await expect(links).toHaveCount(1)
+  await expect(links).toHaveAccessibleName(name)
+})
 Then('{string} is listed as owned by {string}', async ({ page }, name, owner) => {
   const entry = library(page)
     .locator('.entry')
@@ -322,3 +324,38 @@ Then('the copy still offers a Markdown download', async ({ scenario }) => {
 Then('the original is still a rich text document', async ({ page }) => {
   await expect(page.locator('footer')).not.toContainText('Markdown')
 })
+
+const fileIcon = async (container: Locator, type: string) => {
+  const icon = container.getByRole('img', { name: type, exact: true })
+  await expect(icon).toBeVisible()
+  const label = new Map([
+    ['Document', 'DOC'],
+    ['Markdown', 'MD'],
+    ['Plain text', 'TXT'],
+  ])
+  await expect(icon.locator('svg text')).toHaveText(label.get(type)!)
+}
+When('I select the file {string}', async ({ page }, name) => {
+  await page.getByLabel('Text file', { exact: true }).setInputFiles({
+    name,
+    mimeType: 'text/plain',
+    buffer: Buffer.from('Meeting notes'),
+  })
+})
+Then('the file picker shows the {string} icon', async ({ page }, type) =>
+  fileIcon(page.getByRole('dialog'), type),
+)
+Then('the editor shows the {string} icon', async ({ page }, type) =>
+  fileIcon(page.getByRole('banner'), type),
+)
+Then('{string} has the {string} icon in the list and recent cards', async ({ page }, name, type) => {
+  await fileIcon(row(page, name), type)
+  await fileIcon(page.getByRole('article').filter({ hasText: name }), type)
+})
+Then('{string} has the {string} icon in starred shortcuts', async ({ page }, name, type) => {
+  const shortcuts = page.getByRole('navigation', { name: 'Starred shortcuts' })
+  await fileIcon(shortcuts.getByRole('link', { name, exact: true }), type)
+})
+Then('{string} has the {string} icon in the document list', async ({ page }, name, type) =>
+  fileIcon(row(page, name), type),
+)

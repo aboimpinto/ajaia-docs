@@ -7,6 +7,7 @@ Feature: Turn a text file into a document
     And the two lines are preserved as plain text paragraphs
     When Maya renames the document to "Trip notes"
     Then Maya can read "Trip notes"
+    And the listed and opened file type is "txt"
 
   Scenario Outline: Reject an unsupported file without creating a draft
     Given Maya is in her workspace
@@ -31,6 +32,7 @@ Feature: Turn a text file into a document
     And Leo saves Markdown "## **Zürich**"
     And Maya reopens the workspace
     Then Maya reads the Markdown source "## **Zürich**"
+    And the listed and opened file type is "md"
 
   Scenario: A save cannot silently change the storage format
     Given Maya is in her workspace

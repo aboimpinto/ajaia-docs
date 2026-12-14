@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Ajaia;
 
-record Draft(string? Title, JsonElement Content, int Version = 0);
+record Draft(string? Title, JsonElement Content, int Version = 0, string? FileType = null);
 record Permission(string? Role);
 record Favorite(bool Starred);
 
@@ -43,7 +43,7 @@ static class Routes
                 content = line.Length == 0 ? [] : new[] { new { type = "text", text = line } }
             })
         });
-        return await Create(http, db, new Draft(title, content));
+        return await Create(http, db, new Draft(title, content, FileType: "txt"));
     }
     static IResult Error(string message, int status = 400) => Results.Json(new { message }, statusCode: status);
     static IResult Denied() => Error("You don’t have permission to make that change.", 403);
@@ -118,6 +118,7 @@ static class Routes
                 d.Id,
                 d.Title,
                 d.Cover,
+                d.FileType,
                 d.OwnerId,
                 d.UpdatedAt,
                 d.Version,
@@ -161,6 +162,7 @@ static class Routes
             OwnerId = actor.User,
             WorkspaceId = actor.Workspace,
             Cover = count % 6,
+            FileType = IsMarkdown(draft.Content) ? "md" : draft.FileType == "txt" ? "txt" : "doc",
             Title = draft.Title!.Trim(),
             Content = draft.Content.GetRawText()
         };
@@ -181,6 +183,7 @@ static class Routes
             doc.Title,
             doc.OwnerId,
             doc.Cover,
+            doc.FileType,
             doc.Version,
             doc.UpdatedAt,
             Content = JsonSerializer.Deserialize<JsonElement>(doc.Content),
@@ -215,8 +218,7 @@ static class Routes
             if (role is not ("editor" or "owner")) return Denied();
             if (draft.Version != doc.Version) return Conflict();
             if (Validate(draft) is { } error) return error;
-            using var stored = JsonDocument.Parse(doc.Content);
-            if (IsMarkdown(stored.RootElement) != IsMarkdown(draft.Content))
+            if ((doc.FileType == "md") != IsMarkdown(draft.Content))
                 return Error("A save must keep the original document format.");
             doc.Title = draft.Title!.Trim();
             doc.Content = draft.Content.GetRawText();

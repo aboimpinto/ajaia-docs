@@ -226,6 +226,15 @@ public sealed class DocumentSteps : IDisposable
     [When("Maya uploads binary Markdown")]
     public Task BinaryMarkdown() => Upload("trip.md", [65, 0, 66]);
 
+    [Then("the listed and opened file type is {string}")]
+    public async Task FileType(string expected)
+    {
+        Assert.Equal(expected, document.GetProperty("fileType").GetString());
+        var list = await As("Maya").GetFromJsonAsync<JsonElement>(Docs);
+        var entry = list.EnumerateArray().Single(d => Docs + "/" + d.GetProperty("id").GetString() == path);
+        Assert.Equal(expected, entry.GetProperty("fileType").GetString());
+    }
+
     [Then("the two lines are preserved as plain text paragraphs")]
     public void Lines()
     {

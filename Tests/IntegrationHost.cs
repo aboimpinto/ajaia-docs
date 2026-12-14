@@ -31,6 +31,8 @@ public sealed class IntegrationHost
         Connection.Database = Name;
         app = new WebApplicationFactory<Program>().WithWebHostBuilder(builder =>
             builder.UseSetting("ConnectionStrings:Docs", Connection.ConnectionString));
+        // Finish startup migrations once before parallel scenarios request clients.
+        _ = app.Services;
     }
 
     [AfterTestRun]

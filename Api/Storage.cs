@@ -17,6 +17,7 @@ public sealed class Document
     public int OwnerId { get; set; }
     public required string Title { get; set; }
     public required string Content { get; set; }
+    public string FileType { get; set; } = "doc";
     public int Cover { get; set; }
     public int Version { get; set; } = 1;
     public DateTime UpdatedAt { get; set; } = DateTime.UtcNow;
@@ -54,6 +55,7 @@ public sealed class DocsDb(DbContextOptions<DocsDb> options) : DbContext(options
         doc.HasOne<Workspace>().WithMany().HasForeignKey(d => d.WorkspaceId);
         doc.HasOne<Member>().WithMany().HasForeignKey(d => d.OwnerId);
         doc.Property(d => d.Content).HasColumnType("jsonb");
+        doc.Property(d => d.FileType).HasMaxLength(3).HasDefaultValue("doc");
         doc.Property(d => d.Title).HasMaxLength(120);
         doc.Property(d => d.Version).IsConcurrencyToken();
         doc.HasIndex(d => new { d.WorkspaceId, d.UpdatedAt });

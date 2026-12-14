@@ -36,18 +36,33 @@ static class Samples
         launch.Stars.Add(new Star { MemberId = 1 });
         yield return launch;
 
-        var notes = Sample(2, "Design team sync", 1, 76,
-            P("Weekly review of the route builder and the new offline experience."), H("Decisions"),
-            List("Keep distance and elevation visible on the map.", "Use a single action to save the route offline."),
-            H("Follow-up"), P("Maya will test the prototype with three first-time hikers on Friday."));
+        var notes = Sample(2, "Design team sync", 1, 76);
+        notes.FileType = "md";
+        notes.Content = JsonSerializer.Serialize(new
+        {
+            type = "markdown",
+            text = """
+                Weekly review of the route builder and the new offline experience.
+
+                ## Decisions
+
+                - Keep distance and elevation visible on the map.
+                - Use a single action to save a route offline.
+
+                ## Follow-up
+
+                Maya will test the prototype with three first-time hikers on Friday.
+                """
+        });
         notes.Grants.Add(new Grant { MemberId = 1, Role = "editor" });
         notes.Grants.Add(new Grant { MemberId = 3, Role = "viewer" });
         yield return notes;
 
         var research = Sample(1, "Research insights", 2, 189,
             P("We spoke to eight trip organizers about how they plan a weekend in the mountains."),
-            H("Finding a meeting point"), P("Most groups start with a train station. The trailhead comes second."),
-            H("Ideas to test"), List("Show the last train home.", "Add a meeting point to the invitation.", "Offer a printable route card."));
+            P("Finding a meeting point"), P("Most groups start with a train station. The trailhead comes second."),
+            P("Ideas to test"), P("Show the last train home."), P("Add a meeting point to the invitation."), P("Offer a printable route card."));
+        research.FileType = "txt";
         research.Stars.Add(new Star { MemberId = 1 });
         yield return research;
 

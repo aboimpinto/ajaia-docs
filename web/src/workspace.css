@@ -204,6 +204,11 @@ nav :where(a, button):hover {
 .caption {
   padding: 14px 17px 16px;
 }
+.card-name {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
 .caption strong {
   display: block;
   letter-spacing: -0.025em;
@@ -288,38 +293,6 @@ nav :where(a, button):hover {
 }
 .file:hover {
   color: var(--blue);
-}
-.page-icon {
-  height: 35px;
-  width: 34px;
-  display: grid;
-  place-items: center;
-  border-radius: 8px;
-  flex: none;
-}
-.tint0 {
-  color: #386dec;
-  background: #ecf2ff;
-}
-.tint1 {
-  color: #db6547;
-  background: #fff1eb;
-}
-.tint2 {
-  color: #129681;
-  background: #e3f8f2;
-}
-.tint3 {
-  color: #8554d3;
-  background: #f3edff;
-}
-.tint4 {
-  color: #cf8922;
-  background: #fff6e4;
-}
-.tint5 {
-  color: #3686ba;
-  background: #e7f6ff;
 }
 .owner {
   gap: 8px;
@@ -562,8 +535,8 @@ nav :where(a, button):hover {
   .file {
     font-size: 13px;
   }
-  .page-icon {
-    height: 29px;
+  .file .file-icon svg {
+    height: 28px;
     width: 28px;
   }
   .row.entry {

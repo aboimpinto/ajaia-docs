@@ -1,3 +1,4 @@
+import FileIcon from './FileIcon'
 import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState, type Editor as TextEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -130,6 +131,7 @@ export default function Editor({
       const result = await api<{ id: string }>(root, 'POST', {
         title: 'Copy of ' + (title || 'Untitled document').slice(0, 112),
         content: content.current,
+        fileType: doc.fileType,
       })
       leaving.current = true
       location.assign('?doc=' + result.id)
@@ -159,7 +161,7 @@ export default function Editor({
         >
           <ArrowLeft size={21} />
         </button>
-        <img width="29" src="/favicon.svg" alt="" />
+        <FileIcon type={doc.fileType} size={32} />
         <div className="editor-name">
           {editable ? (
             <button
