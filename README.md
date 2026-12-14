@@ -32,7 +32,7 @@ Choose **Import** to open one file. The filename becomes the title. The download
 - **Word** opens in the [rich-text editor](docs/screenshots/word.png). Compare the sample with [Revised trip.docx](docs/Revised%20trip.docx) to see the new meeting platform in bold. The app rebuilds the file from the editable text. Table cells become paragraphs. Images, page layout, headers, footers and complex styles are omitted. Very complex files and legacy `.doc` files are unsupported.
 - **Markdown** opens as [formatted, editable text](docs/screenshots/markdown.png) and autosaves as Markdown source. Renaming preserves the original syntax. Body edits can normalize whitespace and delimiters. Underline uses `<u>…</u>`. Other HTML stays inert. Images appear as labels. Tables and task lists have no dedicated editor.
 - **Plain text** opens with one paragraph per line. Markup stays literal. Styles applied in the app persist there, even though a text file cannot store them.
-- **New document** creates a native draft with a **DOC** icon and a Markdown download. Text files imported before version 1.0.6 also have this behavior because earlier releases discarded their origin.
+- **New document** creates a rich-text draft. Both new and existing drafts show **MD** because they download as Markdown. Text files imported before version 1.0.6 also have this behavior because earlier releases discarded their origin.
 
 **Use sample data only.** The account switcher simulates identity. All three profiles in your workspace are accessible to anyone using that browser profile. A 30-day HTTP-only cookie identifies the workspace. Clearing it creates a fresh workspace on your next visit. Sending a document URL to another browser does not grant access.
 
@@ -105,7 +105,7 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 | --- | --- |
 | [13 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, eight formatting options, navigation, undo, offline retry and conflicting tabs |
 | [5 preview scenarios](web/e2e/features/previews.feature) | Formatted excerpts, mobile Markdown, literal text, blank drafts, deletion and revocation |
-| [4 file type scenarios](web/e2e/features/file-types.feature) | Icons, rename, refresh, starring, shared edits and viewer downloads |
+| [5 file type scenarios](web/e2e/features/file-types.feature) | Icons, rename, refresh, starring, shared edits and viewer downloads |
 | [6 import scenarios](web/e2e/features/import.feature) | UTF-8, literal markup, phone downloads, invalid type, empty, oversized and binary files |
 | [4 Word scenarios](web/e2e/features/word.feature) | Upload, drop, formatting, reopen, download, reimport, sharing, damaged and oversized files |
 | [21 Markdown scenarios](web/e2e/features/markdown.feature) | Import, all toolbar styles, autosave, collaboration, conflict recovery, download, source checks and reimport |
@@ -114,7 +114,7 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 29 HTTP integration scenarios, 10 unit tests and 65 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 29 HTTP integration scenarios, 10 unit tests and 66 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

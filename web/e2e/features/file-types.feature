@@ -2,14 +2,26 @@ Feature: Preserve the file type when a document is edited and shared
   Background:
     Given Maya opens her workspace
 
-  Scenario: A title ending in .md does not convert a native document
-    When I create "Readme.md" with the text "Ordinary text"
-    Then the editor shows the "Document" icon
+  Scenario: An existing draft shows the same Markdown format everywhere it can be opened
+    Then "Product launch brief" has the "Markdown" icon in the list and recent cards
+    And "Product launch brief" has the "Markdown" icon in starred shortcuts
+    When I open "Product launch brief" from the list
+    Then the editor shows the "Markdown" icon
+    When I download the Markdown file
+    Then the download is named "Product launch brief.md"
+    And the Markdown source includes "## What success looks like"
+
+  Scenario: A new draft shows its Markdown download type before and after a rename
+    When I create "Readme" with the text "Ordinary text"
+    Then the editor shows the "Markdown" icon
+    When I rename it to "Readme.md"
+    And I refresh after saving
+    Then the editor shows the "Markdown" icon
     When I download the Markdown file
     Then the download is named "Readme.md"
     And the Markdown source is exactly "Ordinary text"
     When I return to the library
-    Then "Readme.md" has the "Document" icon in the list and recent cards
+    Then "Readme.md" has the "Markdown" icon in the list and recent cards
 
   Scenario Outline: The file icon and download type follow an import through renaming and sharing
     When I choose "Import"

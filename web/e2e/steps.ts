@@ -343,7 +343,6 @@ const fileIcon = async (container: Locator, type: string) => {
   const icon = container.getByRole('img', { name: type, exact: true })
   await expect(icon).toBeVisible()
   const label = new Map([
-    ['Document', 'DOC'],
     ['Word document', 'DOCX'],
     ['Markdown', 'MD'],
     ['Plain text', 'TXT'],

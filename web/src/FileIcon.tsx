@@ -1,21 +1,21 @@
 import type { Doc } from './api'
+import { downloadFormat } from './fileFormat'
 
-const formats = {
-  docx: { label: 'Word document', ink: '#174997', paper: '#d5e9ff', symbol: 'M9 9l2.5 8 3-6 3 6L20 9' },
-  doc: { label: 'Document', ink: '#295be4', paper: '#dce8ff', symbol: 'M10 9h9m-9 4h13m-13 4h10' },
+const icons = {
+  docx: { ink: '#174997', paper: '#d5e9ff', symbol: 'M9 9l2.5 8 3-6 3 6L20 9' },
   md: {
-    label: 'Markdown',
     ink: '#7541c8',
     paper: '#eee4ff',
     symbol: 'M9 17V9l4 4.5L17 9v8m6-5v5m-2.5-2.5L23 17l2.5-2.5',
   },
-  txt: { label: 'Plain text', ink: '#087d72', paper: '#d5f4ed', symbol: 'M10 11V9h10v2m-5-2v8m-3 0h6' },
+  txt: { ink: '#087d72', paper: '#d5f4ed', symbol: 'M10 11V9h10v2m-5-2v8m-3 0h6' },
 }
 
 export default function FileIcon({ type, size = 34 }: { type: Doc['fileType']; size?: number }) {
-  const { label, ink, paper, symbol } = formats[type] ?? formats.doc
+  const { extension, name } = downloadFormat(type)
+  const { ink, paper, symbol } = icons[extension]
   return (
-    <span className="file-icon" role="img" aria-label={label} title={label}>
+    <span className="file-icon" role="img" aria-label={name} title={name}>
       <svg aria-hidden="true" width={size} height={size} viewBox="0 0 36 36">
         <path fill={paper} d="M8 1h13l9 9v21a4 4 0 0 1-4 4H8a4 4 0 0 1-4-4V5a4 4 0 0 1 4-4Z" />
         <path fill={ink} opacity=".45" d="M21 1v6a3 3 0 0 0 3 3h6Z" />
@@ -32,12 +32,12 @@ export default function FileIcon({ type, size = 34 }: { type: Doc['fileType']; s
           x="17"
           y="30.5"
           fill="#fff"
-          fontSize={type === 'docx' ? 8.6 : 10.2}
+          fontSize={extension === 'docx' ? 8.6 : 10.2}
           fontWeight="780"
           letterSpacing=".1"
           textAnchor="middle"
         >
-          {(type ?? 'doc').toUpperCase()}
+          {extension.toUpperCase()}
         </text>
       </svg>
     </span>

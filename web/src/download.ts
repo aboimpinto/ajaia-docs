@@ -1,12 +1,7 @@
 import type { Node as EditorNode } from '@tiptap/pm/model'
 import type { Doc } from './api'
 import { serializeMarkdown } from './markdown'
-
-export function downloadFormat(type: Doc['fileType']) {
-  if (type === 'docx') return { extension: 'docx', label: 'Download Word document' }
-  if (type === 'txt') return { extension: 'txt', label: 'Download plain text' }
-  return { extension: 'md', label: 'Download Markdown' }
-}
+import { downloadFormat } from './fileFormat'
 
 export async function downloadDocument(doc: Doc, body: EditorNode, source?: string) {
   const { extension } = downloadFormat(doc.fileType)

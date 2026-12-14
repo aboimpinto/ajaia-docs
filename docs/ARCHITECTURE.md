@@ -12,7 +12,7 @@ Opening a document loads its content from PostgreSQL JSONB. New drafts, Word imp
 
 A Markdown import stores its UTF-8 source in a JSON object with `type` set to `markdown` and a `text` field. The API validates this shape and blocks format changes during saves. Both formats use the same permissions, version checks and storage column. The original upload is never served as a file.
 
-The API includes a small file type field in both metadata and detail responses. The list can display the correct icon without downloading document bodies or guessing from titles. An additive migration identifies earlier Markdown records from their JSON. Legacy plain-text imports have the same stored structure as native documents, so they retain the DOC icon.
+The API includes a small file type field in both metadata and detail responses. The [format mapping](../web/src/fileFormat.ts) drives the icon, preview color and download action. Both rich-text drafts and imported Markdown show MD because both download as Markdown. This works without inspecting document bodies or guessing from titles. An additive migration identifies earlier Markdown records from their JSON. Legacy plain-text imports have the same stored structure as native documents, so they also download as Markdown.
 
 The [Markdown adapter](../web/src/markdown.ts) maps CommonMark tokens to Tiptap nodes on open. It serializes edited content back to Markdown for autosave and export. Renames reuse the existing source. Disabling raw HTML and showing image labels keeps the editor from rendering embedded HTML or fetching third-party images. The tradeoff is normalized Markdown after editing. Underline uses a narrowly recognized `<u>` tag.
 

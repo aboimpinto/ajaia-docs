@@ -1,6 +1,7 @@
 import { lazy, memo, Suspense, type ReactNode } from 'react'
 import type { JSONContent } from '@tiptap/react'
 import type { Doc } from './api'
+import { downloadFormat } from './fileFormat'
 
 // Render a read-only subset. A preview must never load images, navigate to
 // embedded links, or create a nested editor inside the document link.
@@ -76,7 +77,7 @@ function hasContent(node: JSONContent): boolean {
 export default memo(function DocumentPreview({ doc }: { doc: Doc }) {
   const preview = doc.preview
   return (
-    <div className={'preview preview-' + doc.fileType} aria-hidden="true">
+    <div className={'preview preview-' + downloadFormat(doc.fileType).extension} aria-hidden="true">
       <div className="preview-sheet">
         <div className="preview-title">{doc.title}</div>
         {!preview ? null : !hasContent(preview) ? (

@@ -13,8 +13,9 @@ Codex scaffolded the .NET and React projects, connected Tiptap to the API, wrote
 - Four direct API tests became executable Reqnroll features. Browser coverage was added separately so a passing API suite alone could not mask an unusable interface.
 - The first Playwright run exposed a timing issue after pressing Enter in the title. Immediate focus transfer and an assertion that the body has focus replaced the timing assumption. Search controls received distinct accessible names, and starring a file no longer changes its link name.
 - The first version supported only plain text. After trying a Markdown upload, I asked for editable Markdown with the full toolbar and source downloads. The first Playwright run reproduced the disabled import button. A separate test caught a duplicated quote marker after a hard line break. Buffering that break with the inline text fixed it.
-
 - When I opened an imported Word document, the generated interface still offered a Markdown download. I asked for the original file type on download. A Gherkin outline now covers Word, text and Markdown through shared edits and reimport. Playwright also caught a development server reload during the first Word download. Adding the Word library to Vite’s dependency list fixed it.
+
+- I spotted a DOC badge on drafts that downloaded as Markdown. Two browser checks reproduced it on an existing draft and a new one. The badge and download now use the same format mapping.
 
 ## Checks
 
