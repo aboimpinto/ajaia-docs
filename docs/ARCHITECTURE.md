@@ -6,7 +6,11 @@ A teammate should be able to pick up a draft, edit it and hand it back without l
 
 React and Tiptap run in the browser. Vite builds the client into static assets served by ASP.NET Core 10 alongside the REST API. A single Docker image keeps the browser and API on the same origin. Nginx handles HTTPS on AWS. Entity Framework Core applies migrations to PostgreSQL at startup. The database lives outside the app container.
 
-The document list queries metadata and access grants. Opening a document fetches the full Tiptap JSON tree stored in a PostgreSQL JSONB column. The server validates node types, nesting, formatting marks and title length. A UTF-8 text upload follows the same creation path after validation. A line becomes a paragraph and markup remains literal text. The app stores no original upload.
+The list fetches metadata and access grants. Opening a document loads its content from PostgreSQL JSONB. A new draft or plain-text import stores a Tiptap tree. The API validates the node types, nesting and marks. Each line of a text file becomes a paragraph with literal markup.
+
+A Markdown import stores its UTF-8 source in a JSON object with `type` set to `markdown` and a `text` field. The API validates this shape and blocks format changes during saves. Both formats use the same permissions, version checks and storage column. The original upload is never served as a file.
+
+The [Markdown adapter](../web/src/markdown.ts) maps CommonMark tokens to Tiptap nodes on open. It serializes edited content back to Markdown for autosave and export. Renames reuse the existing source. Disabling raw HTML and showing image labels keeps the editor from rendering embedded HTML or fetching third-party images. The tradeoff is normalized Markdown after editing. Underline uses a narrowly recognized `<u>` tag.
 
 ### Simulated people with enforced permissions
 
@@ -14,7 +18,7 @@ A random HTTP-only cookie selects a demo workspace so reviewers do not modify on
 
 | Capability | Owner | Editor | Viewer |
 | --- | --- | --- | --- |
-| Read and star a document | Yes | Yes | Yes |
+| Read, download and star a document | Yes | Yes | Yes |
 | Rename and edit | Yes | Yes | No |
 | Grant, change or revoke access | Yes | No | No |
 | Delete | Yes | No | No |
@@ -33,4 +37,4 @@ A version check is small enough to test thoroughly in the time available. It pre
 
 ### Verification
 
-[Playwright scenarios](../web/e2e/features) exercise the browser through the packaged app. [Reqnroll scenarios](../Tests/Features) test the HTTP boundary, including direct requests a viewer cannot make through the UI. [Vitest](../web/src/autosave.test.ts) controls the timing of overlapping saves. The [release workflow](../.github/workflows/verify.yml) runs all three before publishing a tagged image.
+[Playwright scenarios](../web/e2e/features) exercise the browser through the packaged app. [Reqnroll scenarios](../Tests/Features) test the HTTP boundary, including direct requests a viewer cannot make through the UI. [Vitest](../web/src/autosave.test.ts) controls the timing of overlapping saves. [Markdown tests](../web/src/markdown.test.ts) compare the parsed document before and after serialization. The [release workflow](../.github/workflows/verify.yml) runs all three before publishing a tagged image.

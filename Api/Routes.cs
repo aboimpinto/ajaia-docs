@@ -12,21 +12,28 @@ static class Routes
     const string Cookie = "ajaia-demo";
     static async Task<IResult> Import(HttpContext http, DocsDb db)
     {
-        if (!http.Request.HasFormContentType) return Error("Choose a UTF-8 .txt file.");
+        if (!http.Request.HasFormContentType) return Error("Choose a UTF-8 .txt or .md file.");
         var form = await http.Request.ReadFormAsync();
         var file = form.Files.GetFile("file");
-        if (file == null || form.Files.Count != 1 || !file.FileName.EndsWith(".txt", StringComparison.OrdinalIgnoreCase))
-            return Error("Choose a single UTF-8 .txt file.");
+        var extension = Path.GetExtension(file?.FileName)?.ToLowerInvariant();
+        if (file == null || form.Files.Count != 1 || extension is not (".txt" or ".md"))
+            return Error("Choose a single UTF-8 .txt or .md file.");
         if (file.Length is 0 or > 102400) return Error("Choose a non-empty file up to 100 KB.");
         using var buffer = new MemoryStream();
         await file.CopyToAsync(buffer);
         string text;
         try { text = new System.Text.UTF8Encoding(false, true).GetString(buffer.ToArray()).TrimStart('\uFEFF'); }
         catch (System.Text.DecoderFallbackException) { return Error("Save the file as UTF-8 text, then try again."); }
-        if (string.IsNullOrWhiteSpace(text) || text.Any(c => char.IsControl(c) && c is not ('\t' or '\r' or '\n')))
+        if (string.IsNullOrWhiteSpace(text) || HasBinaryData(text))
             return Error("This file appears empty or contains binary data.");
         var lines = text.ReplaceLineEndings("\n").Split('\n');
         if (lines.Length > 4000) return Error("Choose a file with at most 4,000 lines.");
+        var title = Path.GetFileNameWithoutExtension(file.FileName);
+        if (extension == ".md")
+        {
+            var markdown = JsonSerializer.SerializeToElement(new { type = "markdown", text });
+            return await Create(http, db, new Draft(title, markdown));
+        }
         var content = JsonSerializer.SerializeToElement(new
         {
             type = "doc",
@@ -36,7 +43,7 @@ static class Routes
                 content = line.Length == 0 ? [] : new[] { new { type = "text", text = line } }
             })
         });
-        return await Create(http, db, new Draft(Path.GetFileNameWithoutExtension(file.FileName), content));
+        return await Create(http, db, new Draft(title, content));
     }
     static IResult Error(string message, int status = 400) => Results.Json(new { message }, statusCode: status);
     static IResult Denied() => Error("You don’t have permission to make that change.", 403);
@@ -119,10 +126,26 @@ static class Routes
             }).ToListAsync());
     }
 
+    static bool HasBinaryData(string text) =>
+        text.Any(c => char.IsControl(c) && c is not ('\t' or '\r' or '\n'));
+
+    static bool IsMarkdown(JsonElement content) =>
+        content.ValueKind == JsonValueKind.Object &&
+        content.TryGetProperty("type", out var type) && type.ValueKind == JsonValueKind.String &&
+        type.ValueEquals("markdown");
+
     static IResult? Validate(Draft draft)
     {
         if (string.IsNullOrWhiteSpace(draft.Title) || draft.Title.Length > 120 || draft.Title.Any(char.IsControl))
             return Error("Enter a title between 1 and 120 characters.");
+        if (IsMarkdown(draft.Content))
+        {
+            if (draft.Content.EnumerateObject().Count() != 2 ||
+                !draft.Content.TryGetProperty("text", out var text) || text.ValueKind != JsonValueKind.String ||
+                HasBinaryData(text.GetString()!))
+                return Error("Invalid Markdown content.");
+            return null;
+        }
         if (!RichText.Valid(draft.Content)) return Error("Unsupported or very complex document formatting.");
         return null;
     }
@@ -192,6 +215,9 @@ static class Routes
             if (role is not ("editor" or "owner")) return Denied();
             if (draft.Version != doc.Version) return Conflict();
             if (Validate(draft) is { } error) return error;
+            using var stored = JsonDocument.Parse(doc.Content);
+            if (IsMarkdown(stored.RootElement) != IsMarkdown(draft.Content))
+                return Error("A save must keep the original document format.");
             doc.Title = draft.Title!.Trim();
             doc.Content = draft.Content.GetRawText();
             doc.UpdatedAt = DateTime.UtcNow;

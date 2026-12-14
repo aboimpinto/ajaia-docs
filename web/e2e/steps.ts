@@ -1,7 +1,13 @@
+import { readFile } from 'node:fs/promises'
 import { expect, type Page } from '@playwright/test'
 import { createBdd, test as base } from 'playwright-bdd'
 
-type Scenario = { bookmark: string; count: number; other?: Page }
+type Scenario = {
+  bookmark: string
+  count: number
+  other?: Page
+  download?: { name: string; text: string }
+}
 export const test = base.extend<{ scenario: Scenario }>({
   scenario: async ({ page }, provide) => provide({ bookmark: page.url(), count: 0 }),
 })
@@ -57,7 +63,7 @@ const tags: Record<string, string> = {
   Bold: 'strong',
   Italic: 'em',
   Underline: 'u',
-  'Heading 2': 'h2',
+  ...Object.fromEntries([1, 2, 3, 4, 5, 6].map((n) => ['Heading ' + n, 'h' + n])),
   'Bulleted list': 'ul li',
   'Numbered list': 'ol li',
   Strikethrough: 's',
@@ -66,7 +72,7 @@ const tags: Record<string, string> = {
 When('I apply {string} to the text', async ({ page }, format) => {
   await body(page).click()
   await page.keyboard.press('ControlOrMeta+a')
-  if (format === 'Heading 2') await page.getByLabel('Text style').selectOption({ label: format })
+  if (format.startsWith('Heading ')) await page.getByLabel('Text style').selectOption({ label: format })
   else await button(page, format).click()
   await expect(body(page).locator(tags[format])).toBeVisible()
 })
@@ -231,3 +237,88 @@ When('I press the search shortcut', async ({ page }) => page.keyboard.press('Con
 Then('the search field has focus', async ({ page }) =>
   expect(page.getByLabel('Search documents')).toBeFocused(),
 )
+
+async function importMarkdown(page: Page, name: string, text: string) {
+  await button(page, 'Import').click()
+  await page
+    .getByLabel('Text file', { exact: true })
+    .setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from(text) })
+  await expect(button(page, 'Import document')).toBeEnabled()
+  await button(page, 'Import document').click()
+  await expect(body(page)).toBeEditable()
+}
+
+When('I import {string} as {string}', async ({ page }, text, name) => importMarkdown(page, name, text))
+When('I import a Markdown brief named {string}', async ({ page }, name) => {
+  await importMarkdown(
+    page,
+    name,
+    [
+      '# Hike',
+      '',
+      'Meet at the lake',
+      '',
+      '## Equipment',
+      '',
+      '- **Water**',
+      '- *Snacks*',
+      '',
+      '> Leave early',
+      '',
+      '```txt',
+      '07:30',
+      '```',
+    ].join('\r\n'),
+  )
+})
+Then('the Markdown brief has a heading, emphasis, a list, a quote and code', async ({ page }) => {
+  const editor = body(page)
+  await expect(editor.locator('h1')).toHaveText('Hike')
+  await expect(editor.locator('h2')).toHaveText('Equipment')
+  await expect(editor.locator('ul li')).toHaveCount(2)
+  await expect(editor.locator('li strong')).toHaveText('Water')
+  await expect(editor.locator('li em')).toHaveText('Snacks')
+  await expect(editor.locator('blockquote')).toHaveText('Leave early')
+  await expect(editor.locator('pre code')).toHaveText('07:30')
+})
+When('I edit the meeting point to {string}', async ({ page }, text) => {
+  await body(page).getByText('Meet at the lake', { exact: true }).click()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Shift+End')
+  await page.keyboard.insertText(text)
+  await saved(page)
+})
+When('I download the Markdown file', async ({ page, scenario }) => {
+  const [file] = await Promise.all([
+    page.waitForEvent('download'),
+    button(page, 'Download Markdown').click(),
+  ])
+  scenario.download = { name: file.suggestedFilename(), text: await readFile(await file.path(), 'utf8') }
+})
+Then('the download is named {string}', async ({ scenario }, name) =>
+  expect(scenario.download?.name).toBe(name),
+)
+Then('the Markdown source includes {string}', async ({ scenario }, text) =>
+  expect(scenario.download?.text).toContain(text),
+)
+Then('the Markdown source is exactly {string}', async ({ scenario }, text) =>
+  expect(scenario.download?.text.trim()).toBe(text),
+)
+When('I import the downloaded Markdown again', async ({ page, scenario }) => {
+  await button(page, 'Back to documents').click()
+  await importMarkdown(page, scenario.download!.name, scenario.download!.text)
+})
+Then('there is no embedded HTML element', async ({ page }) =>
+  expect(body(page).locator('b')).toHaveCount(0),
+)
+When('I choose the normal text style', async ({ page }) => {
+  await page.getByLabel('Text style').selectOption({ label: 'Normal text' })
+})
+Then('the copy still offers a Markdown download', async ({ scenario }) => {
+  await expect(scenario.other!.locator('footer')).toContainText('Markdown')
+  await expect(body(scenario.other!).locator('h1')).toHaveText('First')
+  await expect(button(scenario.other!, 'Download Markdown')).toBeVisible()
+})
+Then('the original is still a rich text document', async ({ page }) => {
+  await expect(page.locator('footer')).not.toContainText('Markdown')
+})

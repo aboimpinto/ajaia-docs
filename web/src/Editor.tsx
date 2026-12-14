@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState, type Editor as TextEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
-import { ArrowLeft, CloudCheck, Eye, Star, UserPlus } from 'lucide-react'
+import { ArrowLeft, CloudCheck, Download, Eye, Star, UserPlus } from 'lucide-react'
 import { api, root, type Member, type FullDoc } from './api'
 import { Profile } from './controls'
 import { Share } from './Share'
+import { downloadMarkdown, markdownExtensions, parseMarkdown, serializeMarkdown } from './markdown'
 import Toolbar from './Toolbar'
 import { Autosave, type Status } from './autosave'
 
@@ -56,18 +57,28 @@ export default function Editor({
       ),
   )
 
+  const markdown = initial.content.type === 'markdown'
+  // Retain the imported source until the first body edit, even across a rename.
+  const content = useRef(initial.content)
+  const [model] = useState(() =>
+    markdown ? parseMarkdown(initial.content.text ?? '').toJSON() : initial.content,
+  )
   const editor = useEditor({
     extensions: [
-      StarterKit.configure({
-        link: false,
-        codeBlock: false,
-        code: false,
-        horizontalRule: false,
-        heading: { levels: [1, 2, 3] },
-      }),
+      ...(markdown
+        ? markdownExtensions
+        : [
+            StarterKit.configure({
+              link: false,
+              codeBlock: false,
+              code: false,
+              horizontalRule: false,
+              heading: { levels: [1, 2, 3] },
+            }),
+          ]),
       Placeholder.configure({ placeholder: 'Start writing…', showOnlyCurrent: true }),
     ],
-    content: initial.content,
+    content: model,
     editable,
     immediatelyRender: false,
     editorProps: {
@@ -79,11 +90,14 @@ export default function Editor({
       },
     },
     onUpdate: ({ editor }) => {
-      if (editable)
-        save.queue({
-          title: titleInput.current?.value.trim() || 'Untitled document',
-          content: editor.getJSON(),
-        })
+      if (!editable) return
+      content.current = markdown
+        ? { type: 'markdown', text: serializeMarkdown(editor.state.doc) }
+        : editor.getJSON()
+      save.queue({
+        title: titleInput.current?.value.trim() || 'Untitled document',
+        content: content.current,
+      })
     },
   })
   useEffect(() => {
@@ -115,7 +129,7 @@ export default function Editor({
     try {
       const result = await api<{ id: string }>(root, 'POST', {
         title: 'Copy of ' + (title || 'Untitled document').slice(0, 112),
-        content: editor.getJSON(),
+        content: content.current,
       })
       leaving.current = true
       location.assign('?doc=' + result.id)
@@ -178,6 +192,23 @@ export default function Editor({
             </>
           )}
         </span>
+        {editor && (
+          <button
+            type="button"
+            aria-label="Download Markdown"
+            title="Download Markdown"
+            className="secondary download"
+            onClick={() =>
+              downloadMarkdown(
+                doc.title,
+                markdown ? (content.current.text ?? '') : serializeMarkdown(editor.state.doc),
+              )
+            }
+          >
+            <Download size={16} />
+            <span>.md</span>
+          </button>
+        )}
         {owner && (
           <button className="primary" onClick={() => share(true)}>
             <UserPlus size={16} />
@@ -192,7 +223,7 @@ export default function Editor({
           }}
         />
       </header>
-      {editable && editor && <Toolbar editor={editor} />}
+      {editable && editor && <Toolbar editor={editor} markdown={markdown} />}
       {problem && (
         <div className="problem" role="alert">
           {problem}
@@ -226,7 +257,7 @@ export default function Editor({
               setTitle(value)
               const name = value.trim() || 'Untitled document'
               setDoc((d) => ({ ...d, title: name }))
-              save.queue({ title: name, content: editor?.getJSON() || initial.content })
+              save.queue({ title: name, content: content.current })
             }}
             onBlur={() => setTitle(title.trim() || 'Untitled document')}
             onKeyDown={(e) => {
@@ -242,6 +273,7 @@ export default function Editor({
       </div>
       <footer>
         {editor && <WordCount editor={editor} />}
+        {markdown && <span>Markdown</span>}
         <span>
           {owner ? 'Owned by you' : 'Shared by ' + team.find((m) => m.id === doc.ownerId)?.name}
         </span>

@@ -194,6 +194,38 @@ public sealed class DocumentSteps : IDisposable
         path = response.Headers.Location!.ToString();
     }
 
+    [When("Maya imports {string} with Markdown {string}")]
+    public async Task Markdown(string filename, string text)
+    {
+        await Upload(filename, Encoding.UTF8.GetBytes(text));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        path = response.Headers.Location!.ToString();
+    }
+
+    [When("{word} saves Markdown {string}")]
+    public async Task SaveMarkdown(string name, string text)
+    {
+        response = await As(name).PutAsJsonAsync(path, new {
+            version, title = "Route", content = new { type = "markdown", text }
+        });
+        response.EnsureSuccessStatusCode();
+    }
+
+    [When("Maya tries to replace the Markdown with a rich text document")]
+    public async Task ReplaceFormat() => response = await As("Maya").PutAsJsonAsync(path, Draft("Route"));
+
+    [Then("{word} reads the Markdown source {string}")]
+    public async Task Source(string name, string source)
+    {
+        await Open(name);
+        var content = document.GetProperty("content");
+        Assert.Equal("markdown", content.GetProperty("type").GetString());
+        Assert.Equal(source, content.GetProperty("text").GetString());
+    }
+
+    [When("Maya uploads binary Markdown")]
+    public Task BinaryMarkdown() => Upload("trip.md", [65, 0, 66]);
+
     [Then("the two lines are preserved as plain text paragraphs")]
     public void Lines()
     {

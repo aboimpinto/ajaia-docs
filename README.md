@@ -1,6 +1,6 @@
 # Ajaia Docs
 
-A collaborative editor for small teams. Turn a text file into a working draft, share it with a teammate and reopen their edits.
+A collaborative editor for small teams. Turn Markdown or plain text into a working draft, share it with a teammate and reopen their edits.
 
 [Live demo](https://ajaia.aboimpinto.cloud-ip.cc/) · [Public GitHub repository](https://github.com/aboimpinto/ajaia-docs) · [Submission guide](SUBMISSION.md) · [Video walkthrough](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4)
 
@@ -13,7 +13,15 @@ A collaborative editor for small teams. Turn a text file into a working draft, s
 3. Choose **Share**. Give **Leo Park** editor access and **Sofia Reyes** viewer access. Each selection saves immediately.
 4. Use the top-right account menu to switch to Leo in the same browser. Under **Shared with me**, open the document and edit it. Switch to Sofia and check the read-only view.
 5. Switch back to Maya and reopen the document to see Leo’s changes. Choose **No access** for Leo, then confirm the document has disappeared from his list.
-6. Try **Import** with [Field notes.txt](docs/Field%20notes.txt). A UTF-8 plain text file becomes a new document named after the file. Only one non-empty `.txt` file up to 100 KB (102,400 bytes) and 4,000 lines is supported. Each line becomes a paragraph. The original file is discarded.
+6. Choose **Import** and select [Trail notes.md](docs/Trail%20notes.md). Edit a list item, apply a toolbar style, wait for **Saved**, and refresh. Choose **↓ .md** to download your draft. Reimport it as a new document to check the result.
+
+### File support
+
+Import one non-empty UTF-8 `.md` or `.txt` file up to 100 KB (102,400 bytes) and 4,000 lines. The filename becomes the title. Word files are unsupported.
+
+- **Markdown** opens as [formatted, editable text](docs/screenshots/markdown.png) and autosaves as Markdown source. The editor supports headings 1–6, emphasis, lists, quotes, code, links and strikethrough. Underline uses `<u>…</u>`. Other HTML stays inert. Images appear as labels to avoid fetching remote content.
+- **Plain text** opens as one paragraph per line with literal markup. Try [Field notes.txt](docs/Field%20notes.txt).
+- **Download Markdown** works for either format and new drafts. It saves the current body using the title as the filename. Changing the title alone preserves the imported syntax. Editing the body can normalize spacing, delimiters and line endings. Tables, task lists and other extended syntax have no dedicated editing support.
 
 **Use sample data only.** The account switcher simulates identity. All three profiles in your workspace are accessible to anyone using that browser profile. A 30-day HTTP-only cookie identifies the workspace. Clearing it creates a fresh workspace on your next visit. Sending a document URL to another browser does not grant access.
 
@@ -60,8 +68,8 @@ npm run dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite forwards API requests to port 5260. If using a different PostgreSQL instance, set `ConnectionStrings__Docs` for the app and `TEST_POSTGRES` for the test runner. The test account must be able to create databases.
 
-- [16 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
-- [Three Vitest tests](web/src/autosave.test.ts) cover rapid edits, failed writes and stale versions.
+- [19 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
+- Ten Vitest tests cover [autosave](web/src/autosave.test.ts) and [Markdown parsing and serialization](web/src/markdown.test.ts).
 - For a manual conflict check, open the same document in two tabs. Save a change in the first, then edit the second. **Save a copy** preserves the second draft without overwriting the first.
 
 ## Run the Playwright end-to-end scenarios
@@ -78,18 +86,19 @@ npm run check:e2e
 npm run e2e
 ```
 
-Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure traces and screenshots are available in `web/test-results/`. Each scenario gets a fresh browser context and demo workspace. Runs create test records in the target database. The default target is local. To exercise a different instance, set `E2E_URL` to its root URL.
+Run `npm run e2e -- markdown` for the Markdown scenarios alone. Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure traces and screenshots are available in `web/test-results/`. Each scenario gets a fresh browser context and demo workspace. Runs create test records in the target database. The default target is local. To exercise a different instance, set `E2E_URL` to its root URL.
 
 | Executable scenarios | Coverage |
 | --- | --- |
 | [13 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, eight formatting options, navigation, undo, offline retry and conflicting tabs |
 | [5 import scenarios](web/e2e/features/import.feature) | UTF-8, literal markup, editing after import, invalid type, empty, oversized and binary files |
+| [21 Markdown scenarios](web/e2e/features/markdown.feature) | Import, all toolbar styles, autosave, collaboration, conflict recovery, download, source checks and reimport |
 | [5 sharing scenarios](web/e2e/features/sharing.feature) | Editor contributions, viewer restrictions, downgrading an editor, revocation and a second browser |
 | [7 library scenarios](web/e2e/features/library.feature) | Search, keyboard shortcuts, sort order, owner filters, stars, deletion and phone layout |
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 16 HTTP integration scenarios, 3 unit tests and 30 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 19 HTTP integration scenarios, 10 unit tests and 51 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

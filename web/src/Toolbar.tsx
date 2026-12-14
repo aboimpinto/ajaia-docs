@@ -14,7 +14,7 @@ import {
   type LucideIcon,
 } from 'lucide-react'
 
-export default function Toolbar({ editor }: { editor: Editor }) {
+export default function Toolbar({ editor, markdown }: { editor: Editor; markdown: boolean }) {
   const state = useEditorState({
     editor,
     selector: ({ editor: e }) => ({
@@ -60,13 +60,13 @@ export default function Toolbar({ editor }: { editor: Editor }) {
           aria-label="Text style"
           value={state.heading}
           onChange={(e) => {
-            const level = Number(e.target.value) as 1 | 2 | 3
+            const level = Number(e.target.value) as 1 | 2 | 3 | 4 | 5 | 6
             if (level) chain().setHeading({ level }).run()
             else chain().setParagraph().run()
           }}
         >
           <option value="0">Normal text</option>
-          {[1, 2, 3].map((n) => (
+          {(markdown ? [1, 2, 3, 4, 5, 6] : [1, 2, 3]).map((n) => (
             <option key={n} value={n}>
               Heading {n}
             </option>

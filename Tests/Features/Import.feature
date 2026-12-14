@@ -22,3 +22,25 @@ Feature: Turn a text file into a document
       | embedded null bytes |
       | over 100 KB         |
       | over 4000 lines     |
+
+  Scenario: Shared edits persist as Markdown source
+    Given Maya is in her workspace
+    When Maya imports "Route.MD" with Markdown "# Zürich"
+    Then Maya reads the Markdown source "# Zürich"
+    When Maya gives Leo editor access
+    And Leo saves Markdown "## **Zürich**"
+    And Maya reopens the workspace
+    Then Maya reads the Markdown source "## **Zürich**"
+
+  Scenario: A save cannot silently change the storage format
+    Given Maya is in her workspace
+    When Maya imports "Route.md" with Markdown "- Tickets"
+    And Maya tries to replace the Markdown with a rich text document
+    Then the request is rejected as invalid
+    And Maya reads the Markdown source "- Tickets"
+
+  Scenario: Markdown uploads also require valid text
+    Given Maya is in her workspace
+    When Maya uploads binary Markdown
+    Then the request is rejected as invalid
+    And the document list is unchanged

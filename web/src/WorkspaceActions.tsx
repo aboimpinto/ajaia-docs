@@ -14,7 +14,8 @@ export function ImportDialog({ close }: { close: () => void }) {
   function choose(file?: File) {
     if (!file) return
     setFile(undefined)
-    if (!/\.txt$/i.test(file.name)) return fail('Only plain text (.txt) files are supported.')
+    if (!/\.(txt|md)$/i.test(file.name))
+      return fail('Choose a plain text (.txt) or Markdown (.md) file.')
     if (file.size > 102400 || !file.size) return fail('Choose a non-empty file up to 100 KB.')
     fail('')
     setFile(file)
@@ -38,14 +39,14 @@ export function ImportDialog({ close }: { close: () => void }) {
   return (
     <Modal
       title="Import a document"
-      description="Turn a UTF-8 text file into a new editable document."
+      description="Import plain text or Markdown as an editable document."
       close={() => {
         if (!busy) close()
       }}
     >
       <input
         type="file"
-        accept=".txt,text/plain"
+        accept=".txt,.md,text/plain,text/markdown"
         hidden
         ref={input}
         aria-label="Text file"
@@ -71,7 +72,7 @@ export function ImportDialog({ close }: { close: () => void }) {
       >
         {file ? <FileText size={28} /> : <UploadCloud size={28} />}
         {file ? file.name : 'Drop a file here or browse'}
-        <small>.txt only · Up to 100 KB · 4,000 lines</small>
+        <small>.txt or .md · UTF-8 · 100 KB max · 4,000 lines</small>
       </button>
       {error && <p role="alert">{error}</p>}
       <div className="actions">
