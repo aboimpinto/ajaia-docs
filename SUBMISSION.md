@@ -7,13 +7,17 @@
 | --- | --- |
 | Live application | [ajaia.aboimpinto.cloud-ip.cc](https://ajaia.aboimpinto.cloud-ip.cc/) |
 | Public source repository | [github.com/aboimpinto/ajaia-docs](https://github.com/aboimpinto/ajaia-docs) |
-| Walkthrough | [Watch the 3 min 55 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
+| Walkthrough | [Watch the 3 min 54 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
 | Local setup | [README.md](README.md) |
-| Browser tests | [51 Playwright Gherkin scenarios](web/e2e/features) |
+| Browser tests | [54 Playwright Gherkin scenarios](web/e2e/features) |
 | API integration tests | [19 Reqnroll Gherkin scenarios](Tests/Features) |
-| CI/CD | [Release process](deploy/README.md) · [Successful AWS release](https://github.com/aboimpinto/ajaia-docs/actions/runs/49278974343) |
+| CI/CD | [Release process](deploy/README.md) · [Successful AWS release](https://github.com/aboimpinto/ajaia-docs/actions/runs/49281231266) |
 
-**Release AjaiaDocs-v1.0.5** passed 51 Playwright scenarios, 19 API scenarios and 10 unit tests. All 51 browser scenarios also passed against the public AWS URL. The video combines a Chromium recording of the Docker build, an example download, closing slides and synthetic narration.
+**Release AjaiaDocs-v1.0.6** passed 54 Playwright scenarios, 19 API scenarios and 10 unit tests. The ten library and file icon scenarios also passed on the public AWS site. The video combines a Chromium recording of the Docker build, an example download, closing slides and synthetic narration.
+
+### Identify a document
+
+Look for the blue **DOC** icon on native documents, purple **MD** on Markdown and teal **TXT** on plain-text imports. A new workspace includes all three. The [file icon scenarios](web/e2e/features/file-types.feature) verify the icons across renames, stars and sharing. Text files uploaded before 1.0.6 have the DOC icon because the original extension was discarded.
 
 ### Try the Markdown flow
 
