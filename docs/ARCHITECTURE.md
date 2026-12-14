@@ -1,30 +1,40 @@
 # How Ajaia Docs saves and shares work
 
-A teammate should be able to pick up a draft, edit it and hand it back without losing either person’s work. That goal drove three decisions.
+The priority was a reliable handoff. A teammate should be able to start a document or bring in a file, invite a colleague to edit it, then download the latest version in the chosen format. The design favors a single editing flow, server-enforced permissions and protection against lost edits.
 
-### One app and one database
+## One app and one database
 
-React and Tiptap run in the browser. Vite builds the client into static assets served by ASP.NET Core 10 alongside the REST API. A single Docker image keeps the browser and API on the same origin. Nginx handles HTTPS on AWS. Entity Framework Core applies migrations to PostgreSQL at startup. The database lives outside the app container.
+React and Tiptap run in the browser. Vite builds the client into static assets served by ASP.NET Core 10 alongside the REST API. Packaging both in a single Docker image gives reviewers one application to start and lets CI deploy the same image it tested. Nginx handles HTTPS on AWS. Entity Framework Core applies migrations at startup. PostgreSQL lives outside the app container so replacing the image preserves documents and sharing grants.
 
-The list fetches metadata and access grants. The same permission-filtered query selects the three newest readable documents for previews. Only these three bodies are loaded for [excerpt generation](../Api/DocumentPreview.cs). Each excerpt is capped at 640 UTF-16 code units and 64 nodes. There is no thumbnail cache to invalidate after a save or access change. The client draws static text and formatting, with no active links, remote images or nested editors.
+The document list includes metadata and access grants. The API loads content for previews only for the three most recently edited documents the current user can read. Each [excerpt](../Api/DocumentPreview.cs) is capped at 640 UTF-16 code units and 64 nodes. Generating previews on request avoids stale thumbnails after an edit or revocation. The client renders static text and formatting without active links, remote images or nested editors.
 
-Opening a document loads its content from PostgreSQL JSONB. Word and plain text documents store Tiptap trees, whether created from scratch or imported. The API validates the node types, nesting and marks. Each line of a text file becomes a paragraph with literal markup.
+## Creation, upload and download
 
-A Markdown document stores its UTF-8 source in a JSON object with `type` set to `markdown` and a `text` field. The API validates this shape and blocks format changes during saves. Both formats use the same permissions, version checks and storage column. The original upload is never served as a file.
+The [New document menu and Import dialog](../web/src/WorkspaceActions.tsx) support the same three formats. The limits below apply to uploaded files. Users can create a blank document in any of these formats.
 
-The API includes a small file type field in both metadata and detail responses. The [format mapping](../web/src/fileFormat.ts) drives the icon, preview color and download action. Older drafts without a selected type keep their Markdown download. This works without inspecting document bodies or guessing from titles. An additive migration identifies earlier Markdown records from their JSON. Legacy plain-text imports have the same stored structure as native documents, so they also download as Markdown.
+| Format | Create | Upload requirements | Download |
+| --- | --- | --- | --- |
+| Markdown | Yes | `.md` · UTF-8 · up to 100 KB and 4,000 lines | `.md` with Markdown source |
+| Word document | Yes | `.docx` · unencrypted · up to 5 MB, 4,000 paragraphs and 100,000 characters | Editable `.docx` with basic formatting |
+| Plain text | Yes | `.txt` · UTF-8 · up to 100 KB and 4,000 lines | `.txt` with UTF-8 text and LF line breaks |
 
-The [Markdown adapter](../web/src/markdown.ts) maps CommonMark tokens to Tiptap nodes on open. It serializes edited content back to Markdown for autosave and export. Renames reuse the existing source. Disabling raw HTML and showing image labels keeps the editor from rendering embedded HTML or fetching third-party images. The tradeoff is normalized Markdown after editing. Underline uses a narrowly recognized `<u>` tag.
+Selecting a format sends a blank draft to `POST /api/documents`. Dismissing the menu creates nothing. Import sends one file to `POST /api/documents/import`. The [API](../Api/Routes.cs) accepts uppercase and lowercase extensions, validates the contents and uses the filename without its extension as the initial title. The API rejects blank or binary text, Word files without editable text and unsupported extensions such as `.doc`. Both paths use the same creation logic, assign ownership to the current profile and enforce the workspace limit of 100 documents.
 
-The [Word importer](../Api/WordImport.cs) reads only the package type, main document, styles and numbering XML. The upload has a 5 MB cap. Each part has its own decompression limit and the parser disables external resolution and DTDs. The importer maps headings, simple lists and inline marks to editor nodes. Flattening tables and omitting images keeps the editing model small. The original Word package is discarded.
+### Three file types, two storage representations
 
-The [download action](../web/src/download.ts) uses stored file type and the current editor state, including edits still waiting for autosave. Text downloads extract plain text. Markdown downloads use the current source. Only Word downloads load the [DOCX writer](../web/src/word.ts), which builds a new editable package in the browser. This keeps Word generation out of the initial page load and avoids a second upload.
+All three formats use the same PostgreSQL JSONB column, permissions and version checks. The API validates the document structure and rejects a mismatch between the selected file type and the body. The app keeps the editable content and discards the uploaded file.
 
-The [New document menu](../web/src/WorkspaceActions.tsx) creates a record only after a format is chosen. It sends an empty Markdown source or a blank paragraph through the same creation endpoint as other drafts. The API rejects unsupported formats and mismatches between the format and body. The file type stays fixed across edits and is independent of the title.
+- **Markdown** stores source in a JSON object with `type` set to `markdown` and a `text` field. The [Markdown adapter](../web/src/markdown.ts) converts source into Tiptap nodes on open. Renames preserve the source. Editing the body can normalize spacing and delimiters. Underline uses a narrowly recognized `<u>` tag. Other HTML stays inert and images appear as labels.
+- **Word** stores a Tiptap tree. The [importer](../Api/WordImport.cs) reads only the package content types, main document, styles and numbering. It limits decompressed XML and formatting complexity and disables DTDs and external resolution. Headings, simple lists and basic emphasis survive. Table cells become paragraphs. Images and page layout are omitted. This keeps the editor focused on editable content.
+- **Plain text** also stores a Tiptap tree. Each imported line becomes a paragraph and markup stays literal. Formatting applied in the editor survives reopening. The text download omits those styles.
 
-### Simulated people with enforced permissions
+The API returns the stored file type with each document. A [shared mapping](../web/src/fileFormat.ts) keeps the menu, icon, preview color and download extension consistent. Renaming or sharing never changes the format. The internal value `doc` identifies older rich-text drafts, including text imports whose original extension was lost. Those records download as Markdown.
 
-A random HTTP-only cookie selects a demo workspace so reviewers do not modify one another’s sample data. A tab selects one of three seeded profiles. The server scopes queries to that workspace and checks the selected profile on every document operation.
+The [download action](../web/src/download.ts) uses the current title and editor contents, including edits waiting for autosave. Only Word downloads load the [DOCX writer](../web/src/word.ts), which builds a fresh package in the browser. This keeps Word generation out of the initial page load and avoids a second upload.
+
+## Simulated people with enforced permissions
+
+A random HTTP-only cookie selects an isolated demo workspace. Each tab selects one of three seeded profiles. The server validates the workspace cookie and profile ID, then checks access to the requested document.
 
 | Capability | Owner | Editor | Viewer |
 | --- | --- | --- | --- |
@@ -33,18 +43,18 @@ A random HTTP-only cookie selects a demo workspace so reviewers do not modify on
 | Grant, change or revoke access | Yes | No | No |
 | Delete | Yes | No | No |
 
-Each document has one owner. A grant pairs a document with a teammate and a role. Stars belong to individual profiles. Revocation removes the former collaborator’s star as well. Unauthorized reads return 404. A viewer who attempts to save receives 403.
+Each document has one owner. A grant pairs a document with a teammate and a role. Stars belong to individual profiles. Revocation removes the former collaborator’s star and blocks subsequent reads and writes. A profile without access receives HTTP 404 on read. A viewer who attempts to save receives HTTP 403.
 
-The profile header is deliberately user-selectable. This is a simulation suitable for sample data. Production would require authenticated membership, invitations and a retention policy. A browser that already loaded content can retain those bytes after revocation. The server blocks subsequent reads and writes.
+The selectable profiles let reviewers try every role without registering. Use sample data only. Production would require authenticated membership, invitations and a retention policy. Revocation cannot recall content already downloaded.
 
-### Protecting a draft
+## Protecting a draft
 
-1. The editor queues a snapshot after a change and waits 550 ms for a pause. It serializes writes, retaining the newest queued snapshot if the user continues typing. Leaving via the back button or switching profiles waits for the queue.
-2. The API locks the document row in a short transaction, reads current grants and checks the version supplied by the browser. This orders saves against revocations. Successful edits increment the version.
-3. An older snapshot receives HTTP 409. Its author can keep a separate copy or discard their draft and reload. Network failures leave the draft in memory for retry. Refreshing after ignoring an unsaved-changes warning can lose that draft.
+1. The editor waits 550 ms after a change before saving. It sends one write at a time and retains the newest queued snapshot. Using **Back to documents** or switching profiles waits for pending saves.
+2. The API locks the document row in a short transaction, reads current grants and checks the version supplied by the browser. This orders saves against revocations. A successful edit increments the version.
+3. A stale save receives HTTP 409. Its author can keep a separate copy or reload the saved version. Network failures leave the draft in memory for retry. Refreshing despite an unsaved-changes warning can lose that draft.
 
-A version check is small enough to test thoroughly in the time available. It prevents silent overwrites but cannot merge simultaneous edits. The app supports asynchronous handoff. A collaborator must reopen to see remote changes. There is no presence service, revision history or offline store.
+Version checks prevent silent overwrites and fit the timebox. Collaborators reopen a document to see remote changes. Simultaneous merging, presence, revision history and offline storage remain outside this version.
 
-### Verification
+## Verification
 
-[Playwright scenarios](../web/e2e/features) exercise the browser through the packaged app. [Reqnroll scenarios](../Tests/Features) test the HTTP boundary, including direct requests a viewer cannot make through the UI. [Vitest](../web/src/autosave.test.ts) controls the timing of overlapping saves. [Markdown tests](../web/src/markdown.test.ts) compare the parsed document before and after serialization. The [release workflow](../.github/workflows/verify.yml) runs all three before publishing a tagged image.
+Playwright exercises [new documents](../web/e2e/features/create.feature) and [imported files](../web/e2e/features/file-types.feature) through sharing, download and reimport. [Reqnroll scenarios](../Tests/Features) test API validation and permissions directly. Vitest covers [autosave timing](../web/src/autosave.test.ts) and [Markdown conversion](../web/src/markdown.test.ts). The [release workflow](../.github/workflows/verify.yml) runs all three suites before publishing a tagged image.
