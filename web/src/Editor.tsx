@@ -224,6 +224,7 @@ export default function Editor({
               if (e.key === 'Enter') {
                 e.preventDefault()
                 editor?.commands.focus('start')
+                editor?.view.focus()
               }
             }}
           />

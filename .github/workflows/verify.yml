@@ -1,4 +1,4 @@
-name: Verify and package
+name: Test and deploy
 on:
   push:
     branches: [main]
@@ -36,17 +36,89 @@ jobs:
         run: |
           npm ci
           npm run lint
+          npm run check:e2e
           npm test
           npm run build
-      - name: Build release image
-        if: startsWith(github.ref, 'refs/tags/')
+      - name: Build the full application
+        run: docker build -t ajaia-docs:tested .
+      - name: Run Playwright Gherkin scenarios
+        working-directory: web
         run: |
-          docker build -t "ajaia-docs:$GITHUB_REF_NAME" .
-          docker save "ajaia-docs:$GITHUB_REF_NAME" | gzip -1 > image.tar.gz
+          npx playwright install --with-deps chromium --only-shell
+          docker run -d --name editor --network host \
+            -e 'ConnectionStrings__Docs=Host=localhost;Port=55326;Username=ajaia;Password=local-demo;Database=ajaia_ci' \
+            -e ASPNETCORE_HTTP_PORTS=3026 ajaia-docs:tested
+          curl -fsS --retry 20 --retry-delay 1 --retry-all-errors http://127.0.0.1:3026/api/health
+          npm run e2e
+      - name: Show application diagnostics
+        if: failure()
+        run: docker logs editor || true
       - uses: actions/upload-artifact@v4
-        if: startsWith(github.ref, 'refs/tags/')
+        if: failure()
         with:
-          name: ajaia-docs
-          path: image.tar.gz
+          name: browser-test-report
+          path: web/playwright-report/
           retention-days: 3
+      - name: Preserve tested image for release
+        if: startsWith(github.ref, 'refs/tags/AjaiaDocs-v')
+        run: docker save ajaia-docs:tested | gzip -1 > image.tar.gz
+      - uses: actions/upload-artifact@v4
+        if: startsWith(github.ref, 'refs/tags/AjaiaDocs-v')
+        with:
+          name: tested-image
+          path: image.tar.gz
+          retention-days: 1
           compression-level: 0
+
+  deploy:
+    needs: verify
+    if: startsWith(github.ref, 'refs/tags/AjaiaDocs-v')
+    environment:
+      name: production
+      url: https://ajaia.aboimpinto.cloud-ip.cc
+    concurrency: ajaia-production
+    runs-on: ubuntu-latest
+    permissions:
+      contents: read
+      packages: write
+    env:
+      IMAGE: ghcr.io/aboimpinto/ajaia-docs
+    steps:
+      - uses: actions/download-artifact@v5
+        with:
+          name: tested-image
+      - name: Publish the verified image to GHCR
+        id: publish
+        env:
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          [[ "$GITHUB_REF_NAME" =~ ^AjaiaDocs-v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          docker load < image.tar.gz
+          printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+          docker tag ajaia-docs:tested "$IMAGE:$GITHUB_REF_NAME"
+          docker push "$IMAGE:$GITHUB_REF_NAME"
+          digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_REF_NAME")
+          echo "digest=${digest##*@}" >> "$GITHUB_OUTPUT"
+          docker logout ghcr.io
+      - name: Deploy the digest and verify the public site
+        env:
+          KEY: ${{ secrets.AWS_SSH_PRIVATE_KEY }}
+          HOST_KEY: ${{ vars.AWS_HOST_KEY }}
+          HOST: ${{ vars.AWS_HOST }}
+          USERNAME: ${{ vars.AWS_SSH_USER }}
+          DIGEST: ${{ steps.publish.outputs.digest }}
+          TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          umask 077
+          key=$(mktemp)
+          trap 'unlink "$key"' EXIT
+          printf '%s\n' "$KEY" > "$key"
+          printf '%s %s\n' "$HOST" "$HOST_KEY" > "$RUNNER_TEMP/known_hosts"
+          printf '%s\n' "$GITHUB_REF_NAME" "$DIGEST" "$GITHUB_ACTOR" "$TOKEN" |
+            ssh -T -o BatchMode=yes -o StrictHostKeyChecking=yes \
+              -o UserKnownHostsFile="$RUNNER_TEMP/known_hosts" -o ConnectTimeout=15 \
+              -i "$key" "$USERNAME@$HOST" deploy
+          curl -fsS --retry 5 --retry-all-errors https://ajaia.aboimpinto.cloud-ip.cc/api/health | grep -F '"ok"'
+          curl -fsS https://ajaia.aboimpinto.cloud-ip.cc/ | grep -F 'Ajaia Docs'

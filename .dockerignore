@@ -8,3 +8,6 @@
 **/.env*
 **/*.pem
 **/.git
+web/test-results
+web/playwright-report
+web/.features-gen

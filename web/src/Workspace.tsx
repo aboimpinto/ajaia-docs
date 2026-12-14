@@ -175,7 +175,7 @@ export default function Workspace({
             }}
           />
           {query ? (
-            <button aria-label="Clear search" onClick={() => search('')}>
+            <button aria-label="Clear search field" onClick={() => search('')}>
               <X size={16} />
             </button>
           ) : (
@@ -302,7 +302,12 @@ export default function Workspace({
             </div>
             {sorted.map((d) => (
               <div className="row entry" key={d.id}>
-                <a href={'?doc=' + d.id} className="file">
+                <a
+                  href={'?doc=' + d.id}
+                  className="file"
+                  aria-label={d.title}
+                  aria-description={d.starred ? 'Starred' : undefined}
+                >
                   <span className={'page-icon tint' + d.cover}>
                     <FileText size={20} />
                   </span>
