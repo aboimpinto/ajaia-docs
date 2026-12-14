@@ -6,7 +6,9 @@ A teammate should be able to pick up a draft, edit it and hand it back without l
 
 React and Tiptap run in the browser. Vite builds the client into static assets served by ASP.NET Core 10 alongside the REST API. A single Docker image keeps the browser and API on the same origin. Nginx handles HTTPS on AWS. Entity Framework Core applies migrations to PostgreSQL at startup. The database lives outside the app container.
 
-The list fetches metadata and access grants. Opening a document loads its content from PostgreSQL JSONB. A new draft or plain-text import stores a Tiptap tree. The API validates the node types, nesting and marks. Each line of a text file becomes a paragraph with literal markup.
+The list fetches metadata and access grants. The same permission-filtered query selects the three newest readable documents for previews. Only these three bodies are loaded for [excerpt generation](../Api/DocumentPreview.cs). Each excerpt is capped at 640 UTF-16 code units and 64 nodes. There is no thumbnail cache to invalidate after a save or access change. The client draws static text and formatting, with no active links, remote images or nested editors.
+
+Opening a document loads its content from PostgreSQL JSONB. A new draft or plain-text import stores a Tiptap tree. The API validates the node types, nesting and marks. Each line of a text file becomes a paragraph with literal markup.
 
 A Markdown import stores its UTF-8 source in a JSON object with `type` set to `markdown` and a `text` field. The API validates this shape and blocks format changes during saves. Both formats use the same permissions, version checks and storage column. The original upload is never served as a file.
 

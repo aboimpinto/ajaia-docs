@@ -109,15 +109,16 @@ static class Routes
     static async Task<IResult> List(HttpContext http, DocsDb db)
     {
         var actor = Current(http);
-        return Results.Ok(await db.Documents.AsNoTracking()
+        var readable = db.Documents.AsNoTracking()
             .Where(d => d.WorkspaceId == actor.Workspace &&
                 (d.OwnerId == actor.User || d.Grants.Any(g => g.MemberId == actor.User)))
-            .OrderByDescending(d => d.UpdatedAt)
-            .Select(d => new
+            .OrderByDescending(d => d.UpdatedAt).ThenBy(d => d.Id);
+        var recent = readable.Take(3).Select(d => d.Id);
+        return Results.Ok(await readable.Select(d => new
             {
                 d.Id,
                 d.Title,
-                d.Cover,
+                Preview = DocumentPreview.Extract(recent.Contains(d.Id) ? d.Content : null),
                 d.FileType,
                 d.OwnerId,
                 d.UpdatedAt,
@@ -182,7 +183,6 @@ static class Routes
             doc.Id,
             doc.Title,
             doc.OwnerId,
-            doc.Cover,
             doc.FileType,
             doc.Version,
             doc.UpdatedAt,

@@ -359,3 +359,26 @@ Then('{string} has the {string} icon in starred shortcuts', async ({ page }, nam
 Then('{string} has the {string} icon in the document list', async ({ page }, name, type) =>
   fileIcon(row(page, name), type),
 )
+
+const preview = (page: Page, name: string) =>
+  page.getByRole('article').getByRole('link', { name, exact: true }).locator('.preview')
+When('I open the preview of {string}', async ({ page }, name) => {
+  await preview(page, name).click()
+  await expect(title(page)).toHaveValue(name)
+})
+Then('the preview of {string} contains {string}', async ({ page }, name, text) => {
+  await expect(preview(page, name)).toContainText(text)
+})
+Then('the preview of {string} shows {string} in bold', async ({ page }, name, text) => {
+  await expect(preview(page, name).locator('strong')).toHaveText(text)
+})
+Then('the preview of {string} has a heading and a formatted list', async ({ page }, name) => {
+  const card = preview(page, name)
+  await expect(card.locator('h1')).toHaveText('Hike')
+  await expect(card.locator('li strong')).toHaveText('Water')
+  await expect(card.locator('li em')).toHaveText('Snacks')
+})
+Then('the recent cards do not contain {string}', async ({ page }, text) => {
+  await expect(page.locator('.cards')).toBeVisible()
+  await expect(page.locator('.cards')).not.toContainText(text)
+})

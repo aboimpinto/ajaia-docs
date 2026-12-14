@@ -255,6 +255,43 @@ public sealed class DocumentSteps : IDisposable
         _ => throw new ArgumentException(problem)
     });
 
+    static readonly string LongText = new string('a', 639) + "🚂 end of the document";
+
+    [When("Maya imports Markdown with a long opening paragraph")]
+    public Task LongMarkdown() => Markdown("Journey.md", LongText);
+
+    [Then("Maya receives previews for only the first three documents")]
+    public async Task Recent()
+    {
+        var list = await As("Maya").GetFromJsonAsync<JsonElement>(Docs);
+        Assert.True(list.GetArrayLength() > 3);
+        document = list[0];
+        Assert.Equal("Journey", document.GetProperty("title").GetString());
+        int index = 0;
+        foreach (var item in list.EnumerateArray())
+        {
+            Assert.Equal(index++ < 3, item.GetProperty("preview").ValueKind == JsonValueKind.Object);
+            Assert.False(item.TryGetProperty("content", out _));
+        }
+    }
+
+    [Then("the opening paragraph is shortened without splitting an emoji")]
+    public void Shortened() =>
+        Assert.Equal(new string('a', 639), document.GetProperty("preview").GetProperty("text").GetString());
+
+    [Then("the full document still has its complete text")]
+    public Task FullText() => Source("Maya", LongText);
+
+    [Then("Leo sees a preview with bold text {string}")]
+    public async Task FormattedPreview(string expected)
+    {
+        var list = await As("Leo").GetFromJsonAsync<JsonElement>(Docs);
+        var entry = list.EnumerateArray().Single(d => Docs + "/" + d.GetProperty("id").GetString() == path);
+        var text = entry.GetProperty("preview").GetProperty("content")[0].GetProperty("content")[0];
+        Assert.Equal(expected, text.GetProperty("text").GetString());
+        Assert.Equal("bold", text.GetProperty("marks")[0].GetProperty("type").GetString());
+    }
+
     [Then("the document list is unchanged")]
     public async Task Unchanged() => Assert.Equal(originalIds, await List("Maya"));
 }

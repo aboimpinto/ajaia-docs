@@ -8,7 +8,7 @@ export type Doc = {
   updatedAt: string
   version: number
   fileType: 'md' | 'txt' | 'doc'
-  cover: number
+  preview?: JSONContent | null
   ownerId: number
   starred: boolean
   grants: Grant[]

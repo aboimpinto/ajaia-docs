@@ -196,10 +196,102 @@ nav :where(a, button):hover {
 .cards a:focus-visible {
   outline-offset: -3px;
 }
-.cover {
-  width: 100%;
-  aspect-ratio: 2.9;
-  display: block;
+.preview {
+  height: clamp(150px, 13vw, 184px);
+  background: #eaf0fc;
+  border-bottom: 1px solid var(--line);
+  padding: 16px 9% 0;
+  overflow: hidden;
+  user-select: none;
+}
+.preview-md {
+  background: #f1ecfb;
+}
+.preview-txt {
+  background: #e4f4f1;
+}
+.preview-sheet {
+  position: relative;
+  height: 100%;
+  overflow: hidden;
+  background: white;
+  border-radius: 5px 5px 0 0;
+  box-shadow:
+    0 2px 8px #273d7112,
+    0 0 0 1px #1923440a;
+  padding: 16px 7% 24px;
+  font-size: 11px;
+  line-height: 1.53;
+  color: #47546a;
+  overflow-wrap: anywhere;
+}
+.preview-sheet::after {
+  content: '';
+  position: absolute;
+  inset: auto 0 0;
+  height: 18px;
+  background: linear-gradient(transparent, white);
+}
+.preview-title {
+  font-size: 16px;
+  line-height: 1.25;
+  font-weight: 690;
+  letter-spacing: -0.035em;
+  color: var(--ink);
+  margin-bottom: 9px;
+  padding-right: 10px;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+.preview-empty {
+  color: var(--muted);
+  font-style: italic;
+}
+.preview-sheet :is(h1, h2, h3) {
+  color: var(--ink);
+  margin: 9px 0 4px;
+  font-weight: 650;
+  letter-spacing: -0.02em;
+  line-height: 1.3;
+}
+.preview-sheet h1 {
+  font-size: 15px;
+}
+.preview-sheet h2 {
+  font-size: 13px;
+}
+.preview-sheet p {
+  margin-bottom: 6px;
+}
+.preview-sheet :is(ul, ol) {
+  padding-left: 1.5em;
+}
+.preview-sheet ul {
+  list-style: disc;
+}
+.preview-sheet ol {
+  list-style: decimal;
+}
+.preview-sheet li p {
+  margin-bottom: 2px;
+}
+.preview-sheet blockquote {
+  border-left: 2px solid #91adf9;
+  padding-left: 9px;
+  font-family: 'Newsreader Variable', serif;
+  font-size: 12px;
+}
+.preview-sheet :is(pre, code) {
+  white-space: pre-wrap;
+  background: #f0f3fa;
+  font-size: 10px;
+  padding: 2px;
+}
+.preview-link {
+  color: var(--blue);
+  text-decoration: underline;
 }
 .caption {
   padding: 14px 17px 16px;

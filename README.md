@@ -15,6 +15,10 @@ A collaborative editor for small teams. Turn Markdown or plain text into a worki
 5. Switch back to Maya and reopen the document to see Leo’s changes. Choose **No access** for Leo, then confirm the document has disappeared from his list.
 6. Choose **Import** and select [Trail notes.md](docs/Trail%20notes.md). Edit a list item, apply a toolbar style, wait for **Saved**, and refresh. Choose **↓ .md** to download your draft. Reimport it as a new document to check the result.
 
+### Document previews
+
+**Recently edited** shows the first part of the three most recently updated documents you can open. Select a page to continue editing or use its star to save a shortcut. [See an example](docs/screenshots/recent.png).
+
 ### File support
 
 The blue **DOC** icon identifies a native Ajaia document, purple **MD** marks Markdown, and teal **TXT** marks a plain-text import. The icons follow the document across renames, stars, and sharing. Text files imported before version 1.0.6 show DOC because earlier versions discarded their origin.
@@ -70,7 +74,7 @@ npm run dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite forwards API requests to port 5260. If using a different PostgreSQL instance, set `ConnectionStrings__Docs` for the app and `TEST_POSTGRES` for the test runner. The test account must be able to create databases.
 
-- [19 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
+- [21 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
 - Ten Vitest tests cover [autosave](web/src/autosave.test.ts) and [Markdown parsing and serialization](web/src/markdown.test.ts).
 - For a manual conflict check, open the same document in two tabs. Save a change in the first, then edit the second. **Save a copy** preserves the second draft without overwriting the first.
 
@@ -93,6 +97,7 @@ Run `npm run e2e -- markdown` for the Markdown scenarios alone. Run `npx playwri
 | Executable scenarios | Coverage |
 | --- | --- |
 | [13 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, eight formatting options, navigation, undo, offline retry and conflicting tabs |
+| [5 preview scenarios](web/e2e/features/previews.feature) | Formatted excerpts, mobile Markdown, literal text, blank drafts, deletion and revocation |
 | [3 file icon scenarios](web/e2e/features/file-types.feature) | Native documents and imported files across rename, refresh, starring and sharing |
 | [5 import scenarios](web/e2e/features/import.feature) | UTF-8, literal markup, editing after import, invalid type, empty, oversized and binary files |
 | [21 Markdown scenarios](web/e2e/features/markdown.feature) | Import, all toolbar styles, autosave, collaboration, conflict recovery, download, source checks and reimport |
@@ -101,7 +106,7 @@ Run `npm run e2e -- markdown` for the Markdown scenarios alone. Run `npx playwri
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 19 HTTP integration scenarios, 10 unit tests and 54 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 21 HTTP integration scenarios, 10 unit tests and 59 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

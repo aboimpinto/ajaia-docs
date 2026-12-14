@@ -20,7 +20,7 @@ import { type Doc, type Member, api, root, blank } from './api'
 import { Profile, Avatar, Modal } from './controls'
 import { Share } from './Share'
 import { DocMenu, ImportDialog, Guide } from './WorkspaceActions'
-import Cover from './Cover'
+import DocumentPreview from './DocumentPreview'
 import './workspace.css'
 
 const views = [
@@ -129,6 +129,8 @@ export default function Workspace({
     try {
       await api(root + '/' + d.id + '?version=' + d.version, 'DELETE')
       setDocs((list) => list.filter((item) => item.id !== d.id))
+      // A previously unpreviewed document can move into the recent three.
+      if (d.preview && docs.length > 3) setDocs(await api<Doc[]>(root))
     } catch (e) {
       fail((e as Error).message)
     } finally {
@@ -260,8 +262,8 @@ export default function Workspace({
               <div className="cards">
                 {docs.slice(0, 3).map((d) => (
                   <article key={d.id}>
-                    <a href={'?doc=' + d.id}>
-                      <Cover index={d.cover} />
+                    <a href={'?doc=' + d.id} aria-label={d.title}>
+                      <DocumentPreview doc={d} />
                       <div className="caption">
                         <div className="card-name">
                           <FileIcon type={d.fileType} size={25} />
