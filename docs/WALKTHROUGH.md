@@ -6,9 +6,9 @@ The video uses a screen recording of the Docker build in Chromium with synthetic
 
 ## 00:00 · The live workspace
 
-Welcome to Ajaia Docs. The blue icons indicate native documents. Purple is Markdown, and teal is plain text. Maya is planning a team trip. She'll write a short brief, bring in some field notes and get feedback from Leo.
+Welcome to Ajaia Docs. The three recent documents show a preview of the saved text. Blue means a native document, purple is Markdown, and teal is plain text. Let's follow Maya as she plans a team trip and gets feedback from Leo.
 
-## 00:16 · Demo accounts
+## 00:17 · Demo accounts
 
 Each browser gets a separate demo workspace. The account menu lets you try three different people without registering. Here, Maya owns the product launch brief. Leo owns the design notes. The access column shows which documents Maya can edit and which ones she can only read.
 
@@ -28,7 +28,7 @@ The Share dialog gives Maya control over this document. She makes Leo an editor 
 
 Switching to Leo shows a different library. Under Shared with me, there's the team hike, with Maya listed as the owner. Leo opens it and adds a note about the return train. He has the formatting toolbar, but he can't invite other people or delete Maya's document.
 
-## 01:44 · Read as Sofia
+## 01:45 · Read as Sofia
 
 Here's the same document from Sofia's account. The return train is already visible. The “View only” label replaces the save indicator, and there are no editing controls. The server checks permissions on every request, including when someone follows a saved bookmark after access has been removed.
 
@@ -36,11 +36,11 @@ Here's the same document from Sofia's account. The return train is already visib
 
 Back in Maya's workspace, let's import a Markdown file. Both plain text and Markdown are supported. The headings, quote and list are editable. Maya adds a deadline, underlines the task and renames the document. Changes save as Markdown, and the download button gives her an updated file.
 
-## 02:23 · The downloaded source
+## 02:24 · The downloaded source
 
 Here's the downloaded file. The last bullet keeps the deadline, with underline tags around the updated text.
 
-## 02:31 · Keep both drafts
+## 02:32 · Keep both drafts
 
 The scope is deliberately small. Sharing works between the demo profiles. People see changes when they reopen the document. There are no live cursors or automatic merges. If two tabs edit the same version, the server rejects the stale save. The second writer can keep their draft as a separate copy.
 
