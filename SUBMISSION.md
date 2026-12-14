@@ -7,19 +7,25 @@
 | --- | --- |
 | Live application | [ajaia.aboimpinto.cloud-ip.cc](https://ajaia.aboimpinto.cloud-ip.cc/) |
 | Public source repository | [github.com/aboimpinto/ajaia-docs](https://github.com/aboimpinto/ajaia-docs) |
-| Walkthrough | [Watch the 4 min 1 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
+| Walkthrough | [Watch the 4 min 4 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
 | Local setup | [README.md](README.md) |
-| Browser tests | [66 Playwright Gherkin scenarios](web/e2e/features) |
-| API integration tests | [29 Reqnroll Gherkin scenarios](Tests/Features) |
-| CI/CD | [Release process](deploy/README.md) · [Successful AWS release](https://github.com/aboimpinto/ajaia-docs/actions/runs/49287464841) |
+| Browser tests | [71 Playwright Gherkin scenarios](web/e2e/features) |
+| API integration tests | [35 Reqnroll Gherkin scenarios](Tests/Features) |
+| CI/CD | [Release process](deploy/README.md) · [Successful AWS release](https://github.com/aboimpinto/ajaia-docs/actions/runs/49289395617) |
 
-**Release AjaiaDocs-v1.0.9** passed 66 Playwright scenarios, 29 API scenarios and 10 unit tests. All 66 browser scenarios also passed against the public AWS site. The video combines a Chromium recording of the Docker build, an example download, closing slides and synthetic narration.
+**Release AjaiaDocs-v1.0.10** passed 71 Playwright scenarios, 35 API scenarios and 10 unit tests. All 71 browser scenarios also passed against the public AWS site. The video combines a Chromium recording of the Docker build, an example download, closing slides and synthetic narration.
+
+### Create a document
+
+Choose [New document](docs/screenshots/new-document.png) and select **Markdown (.md)**, **Word document (.docx)** or **Plain text (.txt)**. Type a title and press Enter to start writing. Make a line bold, wait for **Saved**, then reopen the document and download it. Word and Markdown keep the bold formatting. Plain text stores styling in the app and omits it from the download.
+
+The [creation scenarios](web/e2e/features/create.feature) repeat this flow with a second user, download the shared draft and import the result to check the contents. Opening the menu and pressing Escape creates nothing.
 
 ### Identify a document
 
 The [three recent cards](docs/screenshots/recent.png) show the start of each saved document. Choose one to open it. Edit the text and return to the workspace to see the preview update. [Preview scenarios](web/e2e/features/previews.feature) cover editing, phone layout, plain text, deletion and access changes.
 
-The [file icons](docs/screenshots/formats.png) match the download button. New and existing drafts use **MD** along with imported Markdown. Plain text uses **TXT** and Word uses **DOCX**. Text files uploaded before 1.0.6 download as Markdown because earlier versions discarded the original extension.
+The [file icons](docs/screenshots/formats.png) match the download button. Markdown uses **MD**, plain text uses **TXT** and Word uses **DOCX**. Older drafts created before the format menu keep their Markdown downloads. Text files uploaded before 1.0.6 download as Markdown because earlier versions discarded the original extension.
 
 ### Try the downloads
 
@@ -45,14 +51,14 @@ No credentials are needed. In the same browser, create a document as **Maya Chen
 | [Architecture](docs/ARCHITECTURE.md) and [AI workflow](docs/AI-WORKFLOW.md) | Decisions, limitations and verification |
 | [Field notes.txt](docs/Field%20notes.txt), [Trail notes.md](docs/Trail%20notes.md), [Pilot notes.md](docs/Pilot%20notes.md) | Sample uploads and Markdown download |
 | [Trip briefing.docx](docs/Trip%20briefing.docx), [Revised trip.docx](docs/Revised%20trip.docx) | Word sample and edited download |
-| [Screenshots](docs/screenshots) | Workspace, recent previews, file icons, editor, Markdown, Word, sharing and mobile views |
+| [Screenshots](docs/screenshots) | Workspace, format menu, recent previews, file icons, editor, Markdown, Word, sharing and mobile views |
 | [WALKTHROUGH.txt](WALKTHROUGH.txt) and [transcript](docs/WALKTHROUGH.md) | Video URL and narration text |
 
-The upload folder also includes `walkthrough.mp4` and `playwright-report.html`. Open the report in a browser to inspect the 66 scenarios run against AWS. The public repository links to the hosted video and CI results.
+The upload folder also includes `walkthrough.mp4` and `playwright-report.html`. Open the report in a browser to inspect the 71 scenarios run against AWS. The public repository links to the hosted video and CI results.
 
 ### Scope
 
-The app supports rich-text creation and renaming, autosave, reopening, Word, plain text and Markdown import and download, search, personal stars, role-based sharing, revocation and conflict recovery. The SQL database persists edits and grants across restarts.
+Users can create, import, edit and download Word, plain text and Markdown documents. The app supports renaming, autosave, reopening, search, personal stars, role-based sharing, revocation and conflict recovery. The SQL database persists edits and grants across restarts.
 
 Word files are rebuilt from text, headings, basic styling and simple lists. Table cells become paragraphs. Images, layout and complex styles are omitted. Legacy `.doc` and encrypted files are unsupported.
 
