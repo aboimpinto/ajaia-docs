@@ -67,6 +67,25 @@ public sealed class DocumentSteps : IDisposable
         path = response.Headers.Location!.ToString();
     }
 
+    [When("Maya requests a new {string} file with a blank {word} body")]
+    public async Task NewFile(string fileType, string body)
+    {
+        object content = body switch
+        {
+            "Markdown" => new { type = "markdown", text = "" },
+            "rich" => new { type = "doc", content = new[] { new { type = "paragraph" } } },
+            _ => throw new ArgumentException(body)
+        };
+        response = await As("Maya").PostAsJsonAsync(Docs, new { title = "Untitled document", fileType, content });
+    }
+
+    [Then("the blank document is created")]
+    public void BlankCreated()
+    {
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        path = response.Headers.Location!.ToString();
+    }
+
     [When("Maya starts a separate browser session")]
     public async Task Separate()
     {

@@ -9,7 +9,7 @@ A collaborative editor for small teams. Turn Word, Markdown or plain text into a
 ## Review in two minutes
 
 1. Open the demo in a normal browser window. You start as **Maya Chen**. Each browser profile gets an isolated workspace with three simulated users. No sign-up, payment or password is required.
-2. Choose **New document**, type a title and press Enter. Try a heading, bold text and a numbered list. Wait for **Saved** and refresh. Click the title in the document or the header to rename it.
+2. Choose **New document** and select **Word document**. Type a title and press Enter. Try a heading, bold text and a numbered list. Wait for **Saved** and refresh. Click the title in the document or the header to rename it.
 3. Choose **Share**. Give **Leo Park** editor access and **Sofia Reyes** viewer access. Each selection saves immediately.
 4. Use the top-right account menu to switch to Leo in the same browser. Under **Shared with me**, open the document and edit it. Switch to Sofia and check the read-only view.
 5. Switch back to Maya and reopen the document to see Leo’s changes. Choose **No access** for Leo, then confirm the document has disappeared from his list.
@@ -21,7 +21,7 @@ A collaborative editor for small teams. Turn Word, Markdown or plain text into a
 
 ### File support
 
-Choose **Import** to open one file. The filename becomes the title. The download button shows the original file extension and exports the latest edits under the current title. Renaming or sharing a document preserves its type.
+Use the [New document menu](docs/screenshots/new-document.png) to create a blank Markdown, Word or plain text document. You can also choose **Import** to open one file. An imported filename becomes the title. The download button shows the selected file extension and exports the latest edits under the current title. Renaming or sharing a document preserves its type.
 
 | Import | Limits | Download |
 | --- | --- | --- |
@@ -32,7 +32,7 @@ Choose **Import** to open one file. The filename becomes the title. The download
 - **Word** opens in the [rich-text editor](docs/screenshots/word.png). Compare the sample with [Revised trip.docx](docs/Revised%20trip.docx) to see the new meeting platform in bold. The app rebuilds the file from the editable text. Table cells become paragraphs. Images, page layout, headers, footers and complex styles are omitted. Very complex files and legacy `.doc` files are unsupported.
 - **Markdown** opens as [formatted, editable text](docs/screenshots/markdown.png) and autosaves as Markdown source. Renaming preserves the original syntax. Body edits can normalize whitespace and delimiters. Underline uses `<u>…</u>`. Other HTML stays inert. Images appear as labels. Tables and task lists have no dedicated editor.
 - **Plain text** opens with one paragraph per line. Markup stays literal. Styles applied in the app persist there, even though a text file cannot store them.
-- **New document** creates a rich-text draft. Both new and existing drafts show **MD** because they download as Markdown. Text files imported before version 1.0.6 also have this behavior because earlier releases discarded their origin.
+- **Older drafts** created before the format menu was available keep their Markdown downloads. Text files imported before version 1.0.6 also have this behavior because earlier releases discarded their origin.
 
 **Use sample data only.** The account switcher simulates identity. All three profiles in your workspace are accessible to anyone using that browser profile. A 30-day HTTP-only cookie identifies the workspace. Clearing it creates a fresh workspace on your next visit. Sending a document URL to another browser does not grant access.
 
@@ -79,7 +79,7 @@ npm run dev
 
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite forwards API requests to port 5260. If using a different PostgreSQL instance, set `ConnectionStrings__Docs` for the app and `TEST_POSTGRES` for the test runner. The test account must be able to create databases.
 
-- [29 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
+- [35 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
 - Ten Vitest tests cover [autosave](web/src/autosave.test.ts) and [Markdown parsing and serialization](web/src/markdown.test.ts).
 - For a manual conflict check, open the same document in two tabs. Save a change in the first, then edit the second. **Save a copy** preserves the second draft without overwriting the first.
 
@@ -97,12 +97,13 @@ npm run check:e2e
 npm run e2e
 ```
 
-Run `npm run e2e -- word.feature import.feature markdown.feature file-types.feature` to check file handling alone. The [shared download scenario](web/e2e/features/file-types.feature) runs once per format. Maya imports and renames a file, Leo edits it, then Sofia downloads it as a viewer. Playwright checks the visible extension, filename and contents by uploading the downloaded bytes as a new document.
+Run `npm run e2e -- create.feature word.feature import.feature markdown.feature file-types.feature` to check file handling alone. The [shared download scenario](web/e2e/features/file-types.feature) runs once per format. Maya imports and renames a file, Leo edits it, then Sofia downloads it as a viewer. Playwright checks the visible extension, filename and contents by uploading the downloaded bytes as a new document.
 
 Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure traces and screenshots are available in `web/test-results/`. Each scenario gets a fresh browser context and demo workspace. Runs create test records in the target database. The default target is local. To exercise a different instance, set `E2E_URL` to its root URL.
 
 | Executable scenarios | Coverage |
 | --- | --- |
+| [5 creation scenarios](web/e2e/features/create.feature) | Choose a format, cancel, navigate by keyboard, share a new draft and verify a downloaded copy in all three formats |
 | [13 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, eight formatting options, navigation, undo, offline retry and conflicting tabs |
 | [5 preview scenarios](web/e2e/features/previews.feature) | Formatted excerpts, mobile Markdown, literal text, blank drafts, deletion and revocation |
 | [5 file type scenarios](web/e2e/features/file-types.feature) | Icons, rename, refresh, starring, shared edits and viewer downloads |
@@ -114,7 +115,7 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 29 HTTP integration scenarios, 10 unit tests and 66 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 35 HTTP integration scenarios, 10 unit tests and 71 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

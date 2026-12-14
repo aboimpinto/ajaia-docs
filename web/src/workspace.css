@@ -155,6 +155,20 @@ nav :where(a, button):hover {
   letter-spacing: -0.045em;
   margin-right: auto;
 }
+.new-document[aria-expanded='true'] svg:last-child {
+  transform: rotate(180deg);
+}
+.format-menu {
+  width: min(252px, calc(100vw - 24px));
+  max-height: var(--radix-dropdown-menu-content-available-height);
+  overflow-y: auto;
+}
+.format-menu small {
+  margin-left: auto;
+  color: var(--muted);
+  font-size: 13px;
+  font-weight: 400;
+}
 .section-heading {
   font-weight: 610;
   letter-spacing: -0.022em;

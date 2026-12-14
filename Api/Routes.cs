@@ -178,6 +178,10 @@ static class Routes
     static async Task<IResult> Create(HttpContext http, DocsDb db, Draft draft)
     {
         if (Validate(draft) is { } error) return error;
+        var fileType = draft.FileType ?? (IsMarkdown(draft.Content) ? "md" : "doc");
+        if (fileType is not ("md" or "txt" or "docx" or "doc") ||
+            (fileType == "md") != IsMarkdown(draft.Content))
+            return Error("Choose a supported file type that matches the document content.");
         var actor = Current(http);
         var count = await db.Documents.CountAsync(d => d.WorkspaceId == actor.Workspace);
         if (count >= 100) return Error("This demo holds up to 100 documents. Delete one to make room.");
@@ -186,12 +190,7 @@ static class Routes
             OwnerId = actor.User,
             WorkspaceId = actor.Workspace,
             Cover = count % 6,
-            FileType = draft.FileType switch
-            {
-                _ when IsMarkdown(draft.Content) => "md",
-                "txt" or "docx" => draft.FileType,
-                _ => "doc"
-            },
+            FileType = fileType,
             Title = draft.Title!.Trim(),
             Content = draft.Content.GetRawText()
         };

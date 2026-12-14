@@ -29,6 +29,7 @@ Feature: Preview the most recently edited documents
 
   Scenario: A blank draft is recognizable and the next card replaces it on deletion
     When I choose "New document"
+    And I select "Markdown" from the format menu
     And I rename it to "Empty draft"
     And I return to the library
     Then the preview of "Empty draft" contains "Blank document"

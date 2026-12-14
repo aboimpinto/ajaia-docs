@@ -9,7 +9,6 @@ import {
   Folder,
   LockKeyhole,
   Menu,
-  Plus,
   Search,
   Star,
   Upload,
@@ -19,7 +18,8 @@ import {
 import { type Doc, type Member, api, root, blank } from './api'
 import { Profile, Avatar, Modal } from './controls'
 import { Share } from './Share'
-import { DocMenu, ImportDialog, Guide } from './WorkspaceActions'
+import type { FileFormat } from './fileFormat'
+import { DocMenu, ImportDialog, Guide, NewDocumentMenu } from './WorkspaceActions'
 import DocumentPreview from './DocumentPreview'
 import './workspace.css'
 
@@ -98,12 +98,14 @@ export default function Workspace({
     search('')
     toggle(false)
   }
-  async function create() {
+  async function create(fileType: FileFormat) {
+    fail('')
     setBusy(true)
     try {
       const { id } = await api<{ id: string }>(root, 'POST', {
         title: 'Untitled document',
-        content: blank,
+        fileType,
+        content: fileType === 'md' ? { type: 'markdown', text: '' } : blank,
       })
       sessionStorage.view = '0'
       location.assign('?doc=' + id)
@@ -237,10 +239,7 @@ export default function Workspace({
             <Upload size={17} />
             Import
           </button>
-          <button className="primary" disabled={busy} onClick={create}>
-            <Plus size={19} />
-            New document
-          </button>
+          <NewDocumentMenu disabled={busy} create={create} />
         </div>
         {error && (
           <div role="alert" className="problem">

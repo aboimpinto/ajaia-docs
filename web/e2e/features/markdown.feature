@@ -108,8 +108,10 @@ Feature: Keep Markdown editable from import to download
     And the copy still offers a Markdown download
     And refreshing the original shows "Owner draft"
 
-  Scenario: Export a new rich text document without changing its saved format
-    When I create "Welcome" with the text "Start here"
+  Scenario: Export an existing rich text document without changing its saved format
+    When I open "Product launch brief" from the list
+    And I rename it to "Welcome"
+    And I replace the text with "Start here"
     And I apply "Bold" to the text
     And I download the Markdown file
     Then the download is named "Welcome.md"

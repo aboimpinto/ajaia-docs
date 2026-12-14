@@ -1,9 +1,53 @@
 import FileIcon from './FileIcon'
 import { useRef, useState } from 'react'
-import { UploadCloud, MoreHorizontal, Share2, Star, Trash2, ExternalLink } from 'lucide-react'
+import {
+  ChevronDown,
+  ExternalLink,
+  MoreHorizontal,
+  Plus,
+  Share2,
+  Star,
+  Trash2,
+  UploadCloud,
+} from 'lucide-react'
 import * as Menu from '@radix-ui/react-dropdown-menu'
+import { newDocumentFormats, type FileFormat } from './fileFormat'
 import { Modal } from './controls'
 import { api, root, type Doc } from './api'
+
+export function NewDocumentMenu({
+  disabled,
+  create,
+}: {
+  disabled: boolean
+  create: (type: FileFormat) => void
+}) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="primary new-document" disabled={disabled}>
+        <Plus size={18} />
+        New document
+        <ChevronDown size={16} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className="menu format-menu" align="end" sideOffset={6} collisionPadding={12}>
+          {newDocumentFormats.map(({ extension, name }) => (
+            <Menu.Item
+              key={extension}
+              aria-label={name}
+              textValue={name}
+              onSelect={() => create(extension)}
+            >
+              <FileIcon type={extension} size={28} />
+              {name}
+              <small>.{extension}</small>
+            </Menu.Item>
+          ))}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  )
+}
 
 function importType(file: File) {
   if (/\.docx$/i.test(file.name)) return 'docx'
@@ -164,6 +208,11 @@ export function Guide({ close }: { close: () => void }) {
       close={close}
     >
       <div className="guide">
+        <strong>Choose a file type</strong>
+        <p>
+          Choose New document, then Markdown, Word or plain text. Downloads keep the selected format.
+          Text files omit styling when downloaded.
+        </p>
         <strong>Try sharing</strong>
         <p>
           Open a document you own and choose Share. Give a teammate viewer or editor access. Switch

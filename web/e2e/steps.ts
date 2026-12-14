@@ -33,8 +33,59 @@ Given('Maya opens her workspace', async ({ page, scenario }) => {
   scenario.count = await library(page).getByRole('link').count()
 })
 
+const formatMenu = (page: Page) => page.getByRole('menu', { name: 'New document' })
+const formatOption = (page: Page, name: string) =>
+  formatMenu(page).getByRole('menuitem', { name, exact: true })
+
+When('I select {string} from the format menu', async ({ page }, name) => {
+  await formatOption(page, name).click()
+  await expect(body(page)).toBeEditable()
+  await expect(body(page)).toHaveText('')
+})
+Then('the format menu offers Markdown, Word and plain text with their extensions', async ({ page }) => {
+  await expect(formatMenu(page).getByRole('menuitem')).toHaveCount(3)
+  for (const [name, extension] of [
+    ['Markdown', '.md'],
+    ['Word document', '.docx'],
+    ['Plain text', '.txt'],
+  ]) {
+    const option = formatOption(page, name)
+    await expect(option).toContainText(name)
+    await expect(option.locator('small')).toHaveText(extension)
+    await fileIcon(option, name)
+  }
+})
+When('I dismiss the format menu with Escape', async ({ page }) => {
+  await page.keyboard.press('Escape')
+  await expect(formatMenu(page)).toBeHidden()
+})
+Then('the new document button has focus', async ({ page }) => {
+  await expect(button(page, 'New document')).toBeFocused()
+})
+When('I open the format menu using the keyboard', async ({ page }) => {
+  await button(page, 'New document').press('Enter')
+  await expect(formatOption(page, 'Markdown')).toBeFocused()
+})
+When('I select Word using the arrow keys', async ({ page }) => {
+  await page.keyboard.press('ArrowDown')
+  await expect(formatOption(page, 'Word document')).toBeFocused()
+  await page.keyboard.press('Enter')
+})
+Then(
+  /^the downloaded text "([^"]+)" is (bold|plain)$/,
+  async ({ page, scenario }, text: string, style: string) => {
+    await expect(body(page)).toHaveText(text)
+    if (style === 'bold') await expect(body(page).locator('strong')).toHaveText(text)
+    else {
+      expect(scenario.download?.text).toBe(text)
+      await expect(body(page).locator('strong')).toHaveCount(0)
+    }
+  },
+)
+
 When('I create {string} with the text {string}', async ({ page }, name, text) => {
   await button(page, 'New document').click()
+  await formatOption(page, 'Markdown').click()
   await expect(body(page)).toBeEditable()
   await title(page).fill(name)
   await title(page).press('Enter')
