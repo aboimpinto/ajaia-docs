@@ -31,7 +31,7 @@ export default function Editor({
   const owner = me.id === doc.ownerId
   const editable = owner || doc.grants.some((g) => g.memberId === me.id && g.role === 'editor')
   const path = root + '/' + doc.id
-  const titleInput = useRef<HTMLInputElement>(null)
+  const titleInput = useRef<HTMLTextAreaElement>(null)
   const [save] = useState(
     () =>
       new Autosave(
@@ -138,7 +138,20 @@ export default function Editor({
         </button>
         <img width="29" src="/favicon.svg" alt="" />
         <div className="editor-name">
-          <span className="truncate">{doc.title}</span>
+          {editable ? (
+            <button
+              className="truncate"
+              title="Rename document"
+              onClick={() => {
+                titleInput.current?.select()
+                titleInput.current?.scrollIntoView({ block: 'center' })
+              }}
+            >
+              {doc.title}
+            </button>
+          ) : (
+            <span className="truncate">{doc.title}</span>
+          )}
           <button className="icon" title={doc.starred ? 'Unstar' : 'Star'} onClick={star}>
             <Star size={17} className={doc.starred ? 'gold' : ''} />
           </button>
@@ -190,7 +203,8 @@ export default function Editor({
       )}
       <div className="canvas">
         <div className="paper">
-          <input
+          <textarea
+            rows={1}
             ref={titleInput}
             className="title-input"
             aria-label="Document title"
@@ -199,7 +213,7 @@ export default function Editor({
             value={title}
             maxLength={120}
             onChange={(e) => {
-              const value = e.target.value
+              const value = e.target.value.replace(/[\r\n\t]+/g, ' ')
               setTitle(value)
               const name = value.trim() || 'Untitled document'
               setDoc((d) => ({ ...d, title: name }))

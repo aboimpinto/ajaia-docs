@@ -282,6 +282,13 @@ footer {
 .editor-top .profile .user-label {
   display: none;
 }
+.editor-name > button:first-child {
+  text-align: left;
+  min-width: 0;
+}
+.editor-name > button:first-child:hover {
+  color: var(--blue);
+}
 .editor-name {
   font-weight: 600;
   gap: 8px;
@@ -351,6 +358,9 @@ footer {
   padding: clamp(26px, 6vw, 74px) clamp(24px, 7vw, 86px);
 }
 .title-input {
+  display: block;
+  resize: none;
+  field-sizing: content;
   width: 100%;
   font-size: clamp(28px, 4vw, 41px);
   font-weight: 650;

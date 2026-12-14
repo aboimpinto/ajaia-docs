@@ -72,9 +72,12 @@ export default function Workspace({
   const filtered = docs.filter(
     (d) => [true, isMine(d), !isMine(d), d.starred][view] && d.title.toLowerCase().includes(searching),
   )
-  const value = (d: Doc) => (sort === 'ownerId' ? person(d.ownerId).name : d[sort])
+  const value = (d: Doc) => (sort === 'ownerId' ? person(d.ownerId).name : d.title)
   const sorted = [...filtered].sort(
-    (a, b) => value(a).localeCompare(value(b), undefined, { numeric: true }) * (asc ? 1 : -1),
+    (a, b) =>
+      (sort === 'updatedAt'
+        ? Date.parse(a.updatedAt) - Date.parse(b.updatedAt)
+        : value(a).localeCompare(value(b), undefined, { numeric: true })) * (asc ? 1 : -1),
   )
 
   useEffect(() => {
