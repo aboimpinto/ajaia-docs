@@ -1,0 +1,20 @@
+# AI workflow
+
+OpenAI Codex worked with me on scope, implementation, tests, deployment and the submission materials. I chose the existing AWS deployment pattern, requested executable Gherkin coverage at both the API and browser levels, and asked for a running local preview during development. Codex generated much of the implementation and operated the validation tools. The walkthrough uses an automated capture of the app with a synthetic Piper voice.
+
+## Where it helped
+
+Codex scaffolded the .NET and React projects, connected Tiptap to the API, wrote database migrations and translated user flows into feature files. It also compared the release configuration with existing deployments and supplied repeatable commands for local development. That left more time to check what happens after a refresh, a permission change or a conflicting edit.
+
+## Decisions that changed the output
+
+- The initial proposal used a TypeScript backend and SQLite. The chosen stack uses .NET and PostgreSQL to fit the existing infrastructure.
+- A first release required a manual image transfer. I asked for the same tag-driven deployment process as my other projects. The final workflow publishes the tested image to GHCR and triggers an AWS deployment. A dedicated deployment key runs a restricted command.
+- Four direct API tests became executable Reqnroll features. Browser coverage was added separately so a passing API suite alone could not mask an unusable interface.
+- The first Playwright run exposed a timing issue after pressing Enter in the title. Immediate focus transfer and an assertion that the body has focus replaced the timing assumption. Search controls received distinct accessible names, and starring a file no longer changes its link name.
+
+## Checks
+
+The application was exercised in Chromium at desktop and phone widths, including an import containing literal tags. Separate tabs tested stale saves and copy recovery. Independent browser contexts tested workspace isolation. PostgreSQL integration tests exercise forbidden writes and revocation directly. The release workflow runs these checks with retries disabled for browser scenarios. See the [CI history](https://github.com/aboimpinto/ajaia-docs/actions) for run results.
+
+The scope leaves real authentication, simultaneous merging and recovery after an offline refresh for future work. The review instructions describe these limits.

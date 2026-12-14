@@ -1,0 +1,96 @@
+# Ajaia Docs
+
+A collaborative editor for small teams. Turn a text file into a working draft, share it with a teammate and reopen their edits.
+
+[Live demo](https://ajaia.aboimpinto.cloud-ip.cc/) · [Public GitHub repository](https://github.com/aboimpinto/ajaia-docs) · [Submission guide](SUBMISSION.md) · [Video walkthrough](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4)
+
+![Workspace showing owned and shared documents](docs/screenshots/workspace.png)
+
+## Review in two minutes
+
+1. Open the demo in a normal browser window. You start as **Maya Chen**. Each browser profile gets an isolated workspace with three simulated users. No sign-up, payment or password is required.
+2. Choose **New document**, type a title and press Enter. Try a heading, bold text and a numbered list. Wait for **Saved** and refresh. Click the title in the document or the header to rename it.
+3. Choose **Share**. Give **Leo Park** editor access and **Sofia Reyes** viewer access. Each selection saves immediately.
+4. Use the top-right account menu to switch to Leo in the same browser. Under **Shared with me**, open the document and edit it. Switch to Sofia and check the read-only view.
+5. Switch back to Maya and reopen the document to see Leo’s changes. Choose **No access** for Leo, then confirm the document has disappeared from his list.
+6. Try **Import** with [Field notes.txt](docs/Field%20notes.txt). A UTF-8 plain text file becomes a new document named after the file. Only one non-empty `.txt` file up to 100 KB (102,400 bytes) and 4,000 lines is supported. Each line becomes a paragraph. The original file is discarded.
+
+**Use sample data only.** The account switcher simulates identity. All three profiles in your workspace are accessible to anyone using that browser profile. A 30-day HTTP-only cookie identifies the workspace. Clearing it creates a fresh workspace on your next visit. Sending a document URL to another browser does not grant access.
+
+## Run locally
+
+Install Docker with Docker Compose v2. From a source archive, open the directory containing `compose.yaml`. Alternatively, clone the public repository.
+
+```sh
+git clone https://github.com/aboimpinto/ajaia-docs.git
+cd ajaia-docs
+```
+
+Start the app and PostgreSQL. The first build downloads dependencies. The API applies migrations automatically.
+
+```sh
+docker compose up --build -d
+docker compose logs -f app
+```
+
+Open [http://127.0.0.1:3026](http://127.0.0.1:3026) once the service is listening. The [health endpoint](http://127.0.0.1:3026/api/health) checks database connectivity. Stop with `docker compose down`. The named volume retains documents. Only `docker compose down -v` removes the local database, including all edits.
+
+Local ports 3026 and 55326 must be free. The checked-in database password is only for local development and the disposable CI database. No AWS, GitHub or other cloud credentials are needed.
+
+## Development and tests
+
+For a hot-reloading client and a local test run, use the .NET 10 SDK, Node.js 22.22 or 24, npm and Docker. The commands below start only the database, leaving the API and client on the host.
+
+```sh
+docker compose up -d --wait db
+dotnet test -c Release
+dotnet run --project Api
+```
+
+In a second terminal, run the following from the project root.
+
+```sh
+cd web
+npm ci
+npm test
+npm run lint
+npm run build
+npm run dev
+```
+
+Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite forwards API requests to port 5260. If using a different PostgreSQL instance, set `ConnectionStrings__Docs` for the app and `TEST_POSTGRES` for the test runner. The test account must be able to create databases.
+
+- [16 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
+- [Three Vitest tests](web/src/autosave.test.ts) cover rapid edits, failed writes and stale versions.
+- For a manual conflict check, open the same document in two tabs. Save a change in the first, then edit the second. **Save a copy** preserves the second draft without overwriting the first.
+
+## Run the Playwright end-to-end scenarios
+
+The [browser feature files](web/e2e/features) use Gherkin and [Playwright step definitions](web/e2e/steps.ts). They exercise the real client, API and PostgreSQL. No requests are mocked. From the project root, run the following commands. The first browser installation may require permission to install operating system libraries.
+
+```sh
+docker compose up --build -d
+curl -fsS --retry 20 --retry-all-errors --retry-delay 1 http://127.0.0.1:3026/api/health
+cd web
+npm ci
+npx playwright install --with-deps chromium --only-shell
+npm run check:e2e
+npm run e2e
+```
+
+Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure traces and screenshots are available in `web/test-results/`. Each scenario gets a fresh browser context and demo workspace. Runs create test records in the target database. The default target is local. To exercise a different instance, set `E2E_URL` to its root URL.
+
+| Executable scenarios | Coverage |
+| --- | --- |
+| [9 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, six formatting options, immediate navigation and conflicting tabs |
+| [5 import scenarios](web/e2e/features/import.feature) | UTF-8, literal markup, editing after import, invalid type, empty, oversized and binary files |
+| [4 sharing scenarios](web/e2e/features/sharing.feature) | Editor contributions, viewer restrictions, revocation and a second browser |
+| [5 library scenarios](web/e2e/features/library.feature) | Search, owner filters, stars, deletion and phone layout |
+
+## Continuous integration and delivery
+
+[GitHub Actions](.github/workflows/verify.yml) runs 16 HTTP integration scenarios, 3 unit tests and 23 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+
+## Further reading
+
+[Architecture and tradeoffs](docs/ARCHITECTURE.md) · [AI workflow](docs/AI-WORKFLOW.md) · [Deployment](deploy/README.md) · [CI runs](https://github.com/aboimpinto/ajaia-docs/actions)

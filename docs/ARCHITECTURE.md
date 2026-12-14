@@ -1,0 +1,36 @@
+# How Ajaia Docs saves and shares work
+
+A teammate should be able to pick up a draft, edit it and hand it back without losing either person’s work. That goal drove three decisions.
+
+### One app and one database
+
+React and Tiptap run in the browser. Vite builds the client into static assets served by ASP.NET Core 10 alongside the REST API. A single Docker image keeps the browser and API on the same origin. Nginx handles HTTPS on AWS. Entity Framework Core applies migrations to PostgreSQL at startup. The database lives outside the app container.
+
+The document list queries metadata and access grants. Opening a document fetches the full Tiptap JSON tree stored in a PostgreSQL JSONB column. The server validates node types, nesting, formatting marks and title length. A UTF-8 text upload follows the same creation path after validation. A line becomes a paragraph and markup remains literal text. The app stores no original upload.
+
+### Simulated people with enforced permissions
+
+A random HTTP-only cookie selects a demo workspace so reviewers do not modify one another’s sample data. A tab selects one of three seeded profiles. The server scopes queries to that workspace and checks the selected profile on every document operation.
+
+| Capability | Owner | Editor | Viewer |
+| --- | --- | --- | --- |
+| Read and star a document | Yes | Yes | Yes |
+| Rename and edit | Yes | Yes | No |
+| Grant, change or revoke access | Yes | No | No |
+| Delete | Yes | No | No |
+
+Each document has one owner. A grant pairs a document with a teammate and a role. Stars belong to individual profiles. Revocation removes the former collaborator’s star as well. Unauthorized reads return 404. A viewer who attempts to save receives 403.
+
+The profile header is deliberately user-selectable. This is a simulation suitable for sample data. Production would require authenticated membership, invitations and a retention policy. A browser that already loaded content can retain those bytes after revocation. The server blocks subsequent reads and writes.
+
+### Protecting a draft
+
+1. The editor queues a snapshot after a change and waits 550 ms for a pause. It serializes writes, retaining the newest queued snapshot if the user continues typing. Leaving via the back button or switching profiles waits for the queue.
+2. The API locks the document row in a short transaction, reads current grants and checks the version supplied by the browser. This orders saves against revocations. Successful edits increment the version.
+3. An older snapshot receives HTTP 409. Its author can keep a separate copy or discard their draft and reload. Network failures leave the draft in memory for retry. Refreshing after ignoring an unsaved-changes warning can lose that draft.
+
+A version check is small enough to test thoroughly in the time available. It prevents silent overwrites but cannot merge simultaneous edits. The app supports asynchronous handoff. A collaborator must reopen to see remote changes. There is no presence service, revision history or offline store.
+
+### Verification
+
+[Playwright scenarios](../web/e2e/features) exercise the browser through the packaged app. [Reqnroll scenarios](../Tests/Features) test the HTTP boundary, including direct requests a viewer cannot make through the UI. [Vitest](../web/src/autosave.test.ts) controls the timing of overlapping saves. The [release workflow](../.github/workflows/verify.yml) runs all three before publishing a tagged image.
