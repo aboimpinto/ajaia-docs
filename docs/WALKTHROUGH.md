@@ -6,17 +6,17 @@ The video uses a screen recording of the Docker build in Chromium with synthetic
 
 ## 00:00 · The live workspace
 
-Welcome to Ajaia Docs. The three recent documents show a preview of the saved text. Blue means a native document, purple is Markdown, and teal is plain text. Let's follow Maya as she plans a team trip and gets feedback from Leo.
+Welcome to Ajaia Docs. These cards preview the three most recent documents. Each file icon shows the download format. New drafts download as Markdown. Let's follow Maya as she plans a team trip and gets feedback from Leo.
 
 ## 00:17 · Demo accounts
 
 Each browser gets a separate demo workspace. The account menu lets you try three different people without registering. Here, Maya owns the product launch brief. Leo owns the design notes. The access column shows which documents Maya can edit and which ones she can only read.
 
-## 00:35 · Create and rename
+## 00:36 · Create and rename
 
 Maya starts a new document and names it Team hike. Pressing Enter takes her straight into the editor. She types a meeting point, then adds the two things people need to bring. The title and body save together, so there's no separate save form to fill in.
 
-## 00:51 · Format and refresh
+## 00:52 · Format and refresh
 
 Let's make the first line a heading, emphasize the meeting time, and turn those last two lines into a list. The toolbar follows the current selection. Once the cloud icon says saved, it's safe to refresh. The heading, emphasis, and list all come back.
 
@@ -32,26 +32,26 @@ Switching to Leo shows a different library. Under Shared with me, there's the te
 
 Here's the same document from Sofia's account. The return train is already visible. The “View only” label replaces the save indicator, and there are no editing controls. The server checks permissions on every request, including when someone follows a saved bookmark after access has been removed.
 
-## 02:04 · Import, edit and download Markdown
+## 02:05 · Import and download Word and Markdown
 
-Back in Maya's workspace, let's import a Markdown file. Both plain text and Markdown are supported. The headings, quote and list are editable. Maya adds a deadline, underlines the task and renames the document. Changes save as Markdown, and the download button gives her an updated file.
+Back in Maya's workspace, let's import a Word document. Maya changes the platform, makes it bold, and downloads the edited Word file. Plain text also downloads in its original format. Let's try Markdown. The headings, quote and list are editable. Maya adds a deadline, underlines the task and renames the document. Changes save as Markdown, and the download button gives her an updated file.
 
-## 02:24 · The downloaded source
+## 02:31 · The downloaded source
 
 Here's the downloaded file. The last bullet keeps the deadline, with underline tags around the updated text.
 
-## 02:32 · Keep both drafts
+## 02:39 · Keep both drafts
 
 The scope is deliberately small. Sharing works between the demo profiles. People see changes when they reopen the document. There are no live cursors or automatic merges. If two tabs edit the same version, the server rejects the stale save. The second writer can keep their draft as a separate copy.
 
-## 02:51 · Implementation
+## 02:58 · Implementation
 
 The React client uses Tiptap for editing. An ASP.NET Core service stores structured document content, ownership, and access grants in Postgres. A single Docker image serves both the client and the API. Nginx handles HTTPS on the AWS host.
 
-## 03:11 · Testing and delivery
+## 03:18 · Testing and delivery
 
 The Gherkin scenarios run at two levels. The integration tests send requests through the real server code. Playwright drives the browser against the packaged application. On a release tag, GitHub Actions runs those checks, publishes the tested image, and deploys it to AWS.
 
-## 03:31 · AI workflow
+## 03:38 · AI workflow
 
 OpenAI Codex helped build the editor, write tests, and investigate failures. One useful discovery came from the browser tests. Fast typing after a title change could lose the first input. Moving focus immediately and checking it before typing fixed the problem. The source, setup instructions, and tradeoffs are in the public repository.
