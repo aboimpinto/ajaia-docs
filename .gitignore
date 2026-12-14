@@ -1,0 +1,16 @@
+**/obj/
+**/bin/
+node_modules/
+dist/
+.env*
+!.env.example
+*.user
+TestResults/
+*.pem
+*.key
+*.log
+*.mp4
+submission/
+.idea/
+.vs/
+*.feature.cs

@@ -1,0 +1,219 @@
+using System.Net;
+using System.Net.Http.Json;
+using System.Text;
+using System.Text.Json;
+using Reqnroll;
+
+namespace Integration;
+
+[Binding]
+public sealed class DocumentSteps : IDisposable
+{
+    const string Docs = "/api/documents";
+    HttpClient browser = IntegrationHost.Browser();
+    string path = "";
+    int version = 1;
+    JsonElement document;
+    HttpResponseMessage response = null!;
+    string[] originalIds = [];
+    HttpResponseMessage[] saves = [];
+
+    public void Dispose() => browser.Dispose();
+
+    HttpClient As(string name)
+    {
+        browser.DefaultRequestHeaders.Remove("X-Profile");
+        browser.DefaultRequestHeaders.Add("X-Profile", name switch
+        {
+            "Maya" => "1",
+            "Leo" => "2",
+            _ => throw new ArgumentException(name)
+        });
+        return browser;
+    }
+
+    object Draft(string title) => new
+    {
+        title,
+        version,
+        content = new
+        {
+            type = "doc",
+            content = new[] { new { type = "paragraph", content = new[] {
+                new { type = "text", text = "Lunch", marks = new[] { new { type = "bold" } } }
+            } } }
+        }
+    };
+
+    async Task<string[]> List(string name) =>
+        (await As(name).GetFromJsonAsync<JsonElement>(Docs)).EnumerateArray()
+            .Select(doc => Docs + "/" + doc.GetProperty("id").GetString()).ToArray();
+
+    [Given("Maya is in her workspace")]
+    [When("Maya reopens the workspace")]
+    public async Task Start()
+    {
+        (await browser.PostAsync("/api/session", null)).EnsureSuccessStatusCode();
+        originalIds = await List("Maya");
+    }
+
+    [Given("Maya owns a document named {string}")]
+    public async Task Create(string title)
+    {
+        await Start();
+        response = await As("Maya").PostAsJsonAsync(Docs, Draft(title));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        path = response.Headers.Location!.ToString();
+    }
+
+    [When("Maya starts a separate browser session")]
+    public async Task Separate()
+    {
+        browser.Dispose();
+        browser = IntegrationHost.Browser();
+        await Start();
+    }
+
+    [When("Maya gives Leo {word} access")]
+    public async Task Grant(string role) =>
+        (await As("Maya").PutAsJsonAsync(path + "/access/2", new { role })).EnsureSuccessStatusCode();
+
+    [When("Maya revokes Leo's access")]
+    public Task Revoke() => Grant("none");
+
+    [Then("Leo can find the document in his list")]
+    public async Task Visible() => Assert.Contains(path, await List("Leo"));
+
+    [Then("Leo cannot find the document in his list")]
+    public async Task Hidden() => Assert.DoesNotContain(path, await List("Leo"));
+
+    [Then("{word} cannot open the document directly")]
+    public async Task CannotRead(string name) =>
+        Assert.Equal(HttpStatusCode.NotFound, (await As(name).GetAsync(path)).StatusCode);
+
+    [Then("{word} cannot save changes directly")]
+    public async Task CannotSave(string name) =>
+        Assert.Equal(HttpStatusCode.NotFound, (await As(name).PutAsJsonAsync(path, Draft("Overwrite"))).StatusCode);
+
+    [Then("Leo is forbidden to edit")]
+    public async Task NoEdit() =>
+        Assert.Equal(HttpStatusCode.Forbidden, (await As("Leo").PutAsJsonAsync(path, Draft("Edit"))).StatusCode);
+
+    [Then("Leo is forbidden to change sharing")]
+    public async Task NoGrant() => Assert.Equal(HttpStatusCode.Forbidden,
+        (await As("Leo").PutAsJsonAsync(path + "/access/2", new { role = "editor" })).StatusCode);
+
+    [Then("Leo is forbidden to delete")]
+    public async Task NoDelete() => Assert.Equal(HttpStatusCode.Forbidden,
+        (await As("Leo").DeleteAsync(path + "?version=" + version)).StatusCode);
+
+    [When("{word} opens the document")]
+    public async Task Open(string name)
+    {
+        document = await As(name).GetFromJsonAsync<JsonElement>(path);
+        version = document.GetProperty("version").GetInt32();
+    }
+
+    [Then("{word} can read {string}")]
+    public async Task Read(string name, string title)
+    {
+        await Open(name);
+        Assert.Equal(title, document.GetProperty("title").GetString());
+    }
+
+    [When("{word} renames the document to {string}")]
+    public async Task Rename(string name, string title)
+    {
+        (await As(name).PutAsJsonAsync(path, Draft(title))).EnsureSuccessStatusCode();
+        version++;
+    }
+
+    JsonElement Paragraph(int i) => document.GetProperty("content").GetProperty("content")[i].GetProperty("content")[0];
+
+    [Then("the saved paragraph contains bold text {string}")]
+    public void Bold(string value)
+    {
+        Assert.Equal(value, Paragraph(0).GetProperty("text").GetString());
+        Assert.Equal("bold", Paragraph(0).GetProperty("marks")[0].GetProperty("type").GetString());
+    }
+
+    [When("two tabs save different titles simultaneously")]
+    public async Task ConcurrentSaves()
+    {
+        var client = As("Maya");
+        saves = await Task.WhenAll(client.PutAsJsonAsync(path, Draft("First")), client.PutAsJsonAsync(path, Draft("Second")));
+    }
+
+    [Then("exactly one save succeeds and the other reports a conflict")]
+    public void OneWinner()
+    {
+        Assert.Single(saves, r => r.StatusCode == HttpStatusCode.OK);
+        Assert.Single(saves, r => r.StatusCode == HttpStatusCode.Conflict);
+    }
+
+    [Then("the winning title is persisted")]
+    public Task Winner() => Read("Maya", saves[0].IsSuccessStatusCode ? "First" : "Second");
+
+    [Then("a stale delete is rejected")]
+    public async Task StaleDelete() => Assert.Equal(HttpStatusCode.Conflict,
+        (await As("Maya").DeleteAsync(path + "?version=1")).StatusCode);
+
+    [Then("Maya can delete the latest version")]
+    public async Task Delete()
+    {
+        Assert.Equal(HttpStatusCode.NoContent, (await As("Maya").DeleteAsync(path + "?version=" + version)).StatusCode);
+        await CannotRead("Maya");
+    }
+
+    [When("Maya tries to save a blank title")]
+    public async Task Blank() => response = await As("Maya").PutAsJsonAsync(path, Draft("  "));
+
+    [When("Maya tries to save a script node")]
+    public async Task InvalidNode() => response = await As("Maya").PutAsJsonAsync(path, new
+    {
+        version,
+        title = "Unsafe",
+        content = new { type = "doc", content = new[] { new { type = "script" } } }
+    });
+
+    [Then("the request is rejected as invalid")]
+    public void Rejected() => Assert.Equal(HttpStatusCode.BadRequest, response.StatusCode);
+
+    async Task Upload(string filename, byte[] bytes)
+    {
+        using var form = new MultipartFormDataContent();
+        form.Add(new ByteArrayContent(bytes), "file", filename);
+        response = await As("Maya").PostAsync(Docs + "/import", form);
+    }
+
+    [When("Maya uploads {string} containing two lines")]
+    public async Task Text(string filename)
+    {
+        await Upload(filename, Encoding.UTF8.GetBytes("Olá\r\n<strong>text</strong>"));
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        path = response.Headers.Location!.ToString();
+    }
+
+    [Then("the two lines are preserved as plain text paragraphs")]
+    public void Lines()
+    {
+        Assert.Equal("Olá", Paragraph(0).GetProperty("text").GetString());
+        Assert.Equal("<strong>text</strong>", Paragraph(1).GetProperty("text").GetString());
+        Assert.False(Paragraph(1).TryGetProperty("marks", out _));
+    }
+
+    [When(@"^Maya uploads a file with (.*)$")]
+    public Task BadFile(string problem) => Upload(problem == "a .docx extension" ? "A.docx" : "A.txt", problem switch
+    {
+        "no content" => [],
+        "invalid UTF-8" => [255, 255],
+        "embedded null bytes" => [65, 0, 66],
+        "over 100 KB" => Encoding.UTF8.GetBytes(new string('a', 102401)),
+        "over 4000 lines" => Encoding.UTF8.GetBytes("a" + new string('\n', 4000)),
+        "a .docx extension" => [65],
+        _ => throw new ArgumentException(problem)
+    });
+
+    [Then("the document list is unchanged")]
+    public async Task Unchanged() => Assert.Equal(originalIds, await List("Maya"));
+}

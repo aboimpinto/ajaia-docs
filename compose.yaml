@@ -1,0 +1,28 @@
+name: ajaia-docs
+services:
+  db:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_PASSWORD: local-demo
+      POSTGRES_USER: ajaia
+      POSTGRES_DB: ajaia_docs
+    ports:
+      - "127.0.0.1:55326:5432"
+    volumes:
+      - documents:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ajaia -d ajaia_docs"]
+      interval: 2s
+      timeout: 3s
+      retries: 30
+  app:
+    build: .
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      ConnectionStrings__Docs: Host=db;Database=ajaia_docs;Username=ajaia;Password=local-demo
+    ports:
+      - "127.0.0.1:3026:8080"
+volumes:
+  documents:

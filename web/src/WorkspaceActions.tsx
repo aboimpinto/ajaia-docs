@@ -1,0 +1,172 @@
+import { useRef, useState } from 'react'
+import { UploadCloud, FileText, MoreHorizontal, Share2, Star, Trash2, ExternalLink } from 'lucide-react'
+import * as Menu from '@radix-ui/react-dropdown-menu'
+import { Modal } from './controls'
+import { api, root, type Doc } from './api'
+
+export function ImportDialog({ close }: { close: () => void }) {
+  const input = useRef<HTMLInputElement>(null)
+  const [file, setFile] = useState<File>()
+  const [error, fail] = useState('')
+  const [busy, setBusy] = useState(false)
+  const [hover, setHover] = useState(false)
+
+  function choose(file?: File) {
+    if (!file) return
+    setFile(undefined)
+    if (!/\.txt$/i.test(file.name)) return fail('Only plain text (.txt) files are supported.')
+    if (file.size > 102400 || !file.size) return fail('Choose a non-empty file up to 100 KB.')
+    fail('')
+    setFile(file)
+  }
+
+  async function upload() {
+    if (!file || busy) return
+    const data = new FormData()
+    data.set('file', file)
+    setBusy(true)
+    try {
+      const result = await api<{ id: string }>(root + '/import', 'POST', data)
+      sessionStorage.view = '0'
+      location.assign('?doc=' + result.id)
+    } catch (e) {
+      fail((e as Error).message)
+      setBusy(false)
+    }
+  }
+
+  return (
+    <Modal
+      title="Import a document"
+      description="Turn a UTF-8 text file into a new editable document."
+      close={() => {
+        if (!busy) close()
+      }}
+    >
+      <input
+        type="file"
+        accept=".txt,text/plain"
+        hidden
+        ref={input}
+        aria-label="Text file"
+        onChange={(e) => {
+          choose(e.target.files?.[0])
+          e.target.value = ''
+        }}
+      />
+      <button
+        className={'dropzone ' + (hover ? 'drag' : '')}
+        onClick={() => input.current?.click()}
+        disabled={busy}
+        onDragOver={(e) => {
+          e.preventDefault()
+          setHover(true)
+        }}
+        onDragLeave={() => setHover(false)}
+        onDrop={(e) => {
+          e.preventDefault()
+          setHover(false)
+          choose(e.dataTransfer.files[0])
+        }}
+      >
+        {file ? <FileText size={28} /> : <UploadCloud size={28} />}
+        {file ? file.name : 'Drop a file here or browse'}
+        <small>.txt only · Up to 100 KB · 4,000 lines</small>
+      </button>
+      {error && <p role="alert">{error}</p>}
+      <div className="actions">
+        <button className="secondary" disabled={busy} onClick={close}>
+          Cancel
+        </button>
+        <button className="primary" disabled={!file || busy} onClick={upload}>
+          {busy ? 'Importing…' : 'Import document'}
+        </button>
+      </div>
+    </Modal>
+  )
+}
+
+export function DocMenu({
+  doc,
+  owner,
+  share,
+  star,
+  remove,
+}: {
+  doc: Doc
+  owner: boolean
+  share: () => void
+  star: () => void
+  remove: () => void
+}) {
+  return (
+    <Menu.Root>
+      <Menu.Trigger className="icon" title="More actions" aria-label={'Actions for ' + doc.title}>
+        <MoreHorizontal size={19} />
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Content className="menu" align="end" sideOffset={4}>
+          <Menu.Item onSelect={() => location.assign('?doc=' + doc.id)}>
+            <ExternalLink size={16} />
+            Open
+          </Menu.Item>
+          <Menu.Item onSelect={star}>
+            <Star size={16} />
+            {doc.starred ? 'Remove star' : 'Add star'}
+          </Menu.Item>
+          {owner && (
+            <>
+              <Menu.Item onSelect={share}>
+                <Share2 size={16} />
+                Share
+              </Menu.Item>
+              <Menu.Separator />
+              <Menu.Item className="danger" onSelect={remove}>
+                <Trash2 size={16} />
+                Delete
+              </Menu.Item>
+            </>
+          )}
+        </Menu.Content>
+      </Menu.Portal>
+    </Menu.Root>
+  )
+}
+
+export function Guide({ close }: { close: () => void }) {
+  return (
+    <Modal
+      title="Using Ajaia Docs"
+      description="This browser has its own demo workspace. Use sample content only."
+      close={close}
+    >
+      <div className="guide">
+        <strong>Try sharing</strong>
+        <p>
+          Open a document you own and choose Share. Give a teammate viewer or editor access. Switch
+          accounts in the top right, then open Shared with me.
+        </p>
+        <strong>Editing together</strong>
+        <p>
+          Edits save automatically. Reopen the document to see a teammate’s changes. If two edits
+          conflict, save a separate copy.
+        </p>
+        <strong>Keyboard shortcuts</strong>
+        {['Search documents|K', 'Save now|S', 'Bold|B', 'Italic|I', 'Underline|U', 'Undo|Z'].map((k) => {
+          const [label, key] = k.split('|')
+          return (
+            <div key={key}>
+              {label}
+              <kbd>Ctrl / ⌘ + {key}</kbd>
+            </div>
+          )
+        })}
+      </div>
+      <div className="actions">
+        <button className="primary" onClick={close}>
+          Got it
+        </button>
+      </div>
+    </Modal>
+  )
+}

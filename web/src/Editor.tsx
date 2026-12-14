@@ -1,0 +1,237 @@
+import { useEffect, useRef, useState } from 'react'
+import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import StarterKit from '@tiptap/starter-kit'
+import Placeholder from '@tiptap/extension-placeholder'
+import { ArrowLeft, CloudCheck, Eye, Star, UserPlus } from 'lucide-react'
+import { api, root, type Member, type FullDoc } from './api'
+import { Profile } from './controls'
+import { Share } from './Share'
+import Toolbar from './Toolbar'
+import { Autosave, type Status } from './autosave'
+
+export default function Editor({
+  initial,
+  team,
+  me,
+  onBack,
+  onSwitch,
+}: {
+  initial: FullDoc
+  team: Member[]
+  me: Member
+  onBack: () => void
+  onSwitch: (id: number) => void
+}) {
+  const [doc, setDoc] = useState(initial)
+  const [title, setTitle] = useState(initial.title)
+  const [sharing, share] = useState(false)
+  const [status, setStatus] = useState<Status>('Saved')
+  const [problem, showProblem] = useState('')
+  const leaving = useRef(false)
+  const owner = me.id === doc.ownerId
+  const editable = owner || doc.grants.some((g) => g.memberId === me.id && g.role === 'editor')
+  const path = root + '/' + doc.id
+  const titleInput = useRef<HTMLInputElement>(null)
+  const [save] = useState(
+    () =>
+      new Autosave(
+        initial.version,
+        (draft, version) => api(path, 'PUT', { ...draft, version }),
+        (state, message) => {
+          setStatus(state)
+          showProblem(message || '')
+        },
+      ),
+  )
+
+  const editor = useEditor({
+    extensions: [
+      StarterKit.configure({
+        link: false,
+        codeBlock: false,
+        code: false,
+        horizontalRule: false,
+        heading: { levels: [1, 2, 3] },
+      }),
+      Placeholder.configure({ placeholder: 'Start writing…', showOnlyCurrent: true }),
+    ],
+    content: initial.content,
+    editable,
+    immediatelyRender: false,
+    editorProps: {
+      attributes: {
+        'aria-label': 'Document body',
+        role: 'textbox',
+        'aria-multiline': 'true',
+        spellcheck: 'true',
+      },
+    },
+    onUpdate: ({ editor }) => {
+      if (editable)
+        save.queue({
+          title: titleInput.current?.value.trim() || 'Untitled document',
+          content: editor.getJSON(),
+        })
+    },
+  })
+  const words =
+    useEditorState({ editor, selector: ({ editor }) => editor?.getText().match(/\S+/g)?.length || 0 }) ||
+    0
+  useEffect(() => {
+    if (initial.title === 'Untitled document' && editable) titleInput.current?.select()
+    const warn = (e: BeforeUnloadEvent) => {
+      if (save.dirty && !leaving.current) e.preventDefault()
+    }
+    const key = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 's') {
+        e.preventDefault()
+        void save.flush()
+      }
+    }
+    const blur = () => {
+      if (document.hidden) void save.flush()
+    }
+    window.addEventListener('beforeunload', warn)
+    window.addEventListener('keydown', key)
+    document.addEventListener('visibilitychange', blur)
+    return () => {
+      window.removeEventListener('beforeunload', warn)
+      window.removeEventListener('keydown', key)
+      document.removeEventListener('visibilitychange', blur)
+    }
+  }, [save, editable, initial.title, editor])
+
+  async function copy() {
+    if (!editor) return
+    try {
+      const result = await api<{ id: string }>(root, 'POST', {
+        title: 'Copy of ' + (title || 'Untitled document').slice(0, 112),
+        content: editor.getJSON(),
+      })
+      leaving.current = true
+      location.assign('?doc=' + result.id)
+    } catch (e) {
+      showProblem((e as Error).message)
+    }
+  }
+  async function star() {
+    try {
+      await api(path + '/star', 'PUT', { starred: !doc.starred })
+      setDoc((d) => ({ ...d, starred: !d.starred }))
+    } catch (e) {
+      showProblem((e as Error).message)
+    }
+  }
+
+  return (
+    <div className="editor-screen">
+      <header className="top editor-top">
+        <button
+          className="icon"
+          aria-label="Back to documents"
+          title="Back to documents"
+          onClick={async () => {
+            if (await save.flush()) onBack()
+          }}
+        >
+          <ArrowLeft size={21} />
+        </button>
+        <img width="29" src="/favicon.svg" alt="" />
+        <div className="editor-name">
+          <span className="truncate">{doc.title}</span>
+          <button className="icon" title={doc.starred ? 'Unstar' : 'Star'} onClick={star}>
+            <Star size={17} className={doc.starred ? 'gold' : ''} />
+          </button>
+        </div>
+        <span className="save" role="status">
+          {editable ? (
+            <>
+              {status === 'Saved' && <CloudCheck size={18} />}
+              {status}
+            </>
+          ) : (
+            <>
+              <Eye size={16} />
+              View only
+            </>
+          )}
+        </span>
+        {owner && (
+          <button className="primary" onClick={() => share(true)}>
+            <UserPlus size={16} />
+            Share
+          </button>
+        )}
+        <Profile
+          team={team}
+          me={me}
+          onSwitch={async (id) => {
+            if (await save.flush()) onSwitch(id)
+          }}
+        />
+      </header>
+      {editable && editor && <Toolbar editor={editor} />}
+      {problem && (
+        <div className="problem" role="alert">
+          {problem}
+          {status === 'Failed' && <button onClick={() => void save.flush()}>Retry</button>}
+          <button onClick={copy}>Save a copy</button>
+          <button
+            onClick={() => {
+              if (window.confirm('Discard local changes and reopen the saved version?')) {
+                leaving.current = true
+                location.reload()
+              }
+            }}
+          >
+            Reload
+          </button>
+        </div>
+      )}
+      <div className="canvas">
+        <div className="paper">
+          <input
+            ref={titleInput}
+            className="title-input"
+            aria-label="Document title"
+            placeholder="Untitled document"
+            readOnly={!editable}
+            value={title}
+            maxLength={120}
+            onChange={(e) => {
+              const value = e.target.value
+              setTitle(value)
+              const name = value.trim() || 'Untitled document'
+              setDoc((d) => ({ ...d, title: name }))
+              save.queue({ title: name, content: editor?.getJSON() || initial.content })
+            }}
+            onBlur={() => setTitle(title.trim() || 'Untitled document')}
+            onKeyDown={(e) => {
+              if (e.key === 'Enter') {
+                e.preventDefault()
+                editor?.commands.focus('start')
+              }
+            }}
+          />
+          <EditorContent editor={editor} />
+        </div>
+      </div>
+      <footer>
+        <span>
+          {words} {words === 1 ? 'word' : 'words'}
+        </span>
+        <span>
+          {owner ? 'Owned by you' : 'Shared by ' + team.find((m) => m.id === doc.ownerId)?.name}
+        </span>
+      </footer>
+      {sharing && (
+        <Share
+          doc={doc}
+          team={team}
+          close={() => share(false)}
+          onChange={(grants) => setDoc((d) => ({ ...d, grants }))}
+        />
+      )}
+    </div>
+  )
+}
