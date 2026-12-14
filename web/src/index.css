@@ -300,7 +300,6 @@ footer {
   min-width: 0;
 }
 .save {
-  margin-left: auto;
   gap: 6px;
   color: var(--muted);
   white-space: nowrap;

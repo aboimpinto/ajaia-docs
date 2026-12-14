@@ -25,6 +25,17 @@ export class Autosave {
     return !!this.next || !!this.running
   }
 
+  canReceive(version: number) {
+    return !this.dirty && version > this.version
+  }
+
+  // Recheck after the network request. Typing or a completed save can make a response stale.
+  receive(version: number, apply: () => void) {
+    if (!this.canReceive(version)) return
+    apply()
+    this.version = version
+  }
+
   queue(draft: Draft) {
     this.next = draft
     clearTimeout(this.timer)

@@ -99,9 +99,10 @@ Feature: Keep Markdown editable from import to download
 
   Scenario: A stale tab can save a Markdown copy
     When I import "# First" as "Plan.md"
-    And I open the same document in a second tab
+    And I take a second tab offline with the same document open
     And I rename it to "Owner draft"
-    And I rename the older tab's document to "Alternate"
+    And I rename the offline draft to "Alternate"
+    And I reconnect the second tab and retry saving
     Then the older tab reports a conflict
     When I save the older tab as a copy
     Then the copy is named "Copy of Alternate"

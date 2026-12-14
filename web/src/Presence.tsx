@@ -1,71 +1,9 @@
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Users, WifiOff } from 'lucide-react'
-import { root, type Member } from './api'
+import type { Member } from './api'
+import type { Roster } from './usePresence'
 import { Avatar, Modal } from './controls'
 import './presence.css'
-
-type Visitor = { memberId: number; role: 'owner' | 'editor' | 'viewer' }
-type Roster = Visitor[] | 'checking' | 'offline' | 'unavailable'
-
-function usePresence(documentId: string, memberId: number) {
-  const [roster, setRoster] = useState<Roster>('checking')
-  useEffect(() => {
-    // Capture the profile now. Switching accounts changes sessionStorage before pagehide.
-    const url = root + '/' + documentId + '/presence/' + crypto.randomUUID()
-    const headers = { 'X-Profile': String(memberId) }
-    let stopped = false
-    let visiting = false
-    let joined = false
-    let timer: number
-
-    async function visit() {
-      if (stopped || visiting) return
-      visiting = true
-      joined = true
-      window.clearTimeout(timer)
-      try {
-        const response = await fetch(url, { method: 'PUT', headers, signal: AbortSignal.timeout(6000) })
-        if ([401, 403, 404].includes(response.status)) {
-          if (!stopped) setRoster('unavailable')
-          stopped = true
-          return
-        }
-        if (!response.ok) throw new Error()
-        const people: Visitor[] = await response.json()
-        if (!stopped) setRoster(people)
-      } catch {
-        if (!stopped) setRoster('offline')
-      } finally {
-        visiting = false
-        if (!stopped) timer = window.setTimeout(visit, 4000)
-      }
-    }
-
-    function leave() {
-      stopped = true
-      window.clearTimeout(timer)
-      if (joined) {
-        joined = false
-        // Closing a tab can interrupt this request. The server also expires silent tabs.
-        void fetch(url, { method: 'DELETE', headers, keepalive: true }).catch(() => {})
-      }
-    }
-    function resume() {
-      if (!document.hidden) void visit()
-    }
-    timer = window.setTimeout(visit, 0)
-    window.addEventListener('pagehide', leave)
-    window.addEventListener('online', resume)
-    document.addEventListener('visibilitychange', resume)
-    return () => {
-      window.removeEventListener('pagehide', leave)
-      window.removeEventListener('online', resume)
-      document.removeEventListener('visibilitychange', resume)
-      leave()
-    }
-  }, [documentId, memberId])
-  return roster
-}
 
 const roles = { owner: 'Owner', editor: 'Editor', viewer: 'Viewer' }
 const messages = {
@@ -74,16 +12,7 @@ const messages = {
   unavailable: 'Presence is unavailable. Reopen the document to check your access.',
 }
 
-export default function Presence({
-  documentId,
-  me,
-  team,
-}: {
-  documentId: string
-  me: Member
-  team: Member[]
-}) {
-  const roster = usePresence(documentId, me.id)
+export default function Presence({ roster, me, team }: { roster: Roster; me: Member; team: Member[] }) {
   const [open, setOpen] = useState(false)
   const active = Array.isArray(roster) ? roster : []
   const others = team.filter((m) => m.id !== me.id && active.some((v) => v.memberId === m.id))
@@ -98,7 +27,7 @@ export default function Presence({
   return (
     <>
       <button
-        className="presence"
+        className={others.length ? 'presence together' : 'presence'}
         type="button"
         aria-haspopup="dialog"
         aria-expanded={open}
@@ -144,7 +73,10 @@ export default function Presence({
               <p>{messages[roster]}</p>
             )}
           </div>
-          <p className="hint">Edits save separately. Reopen the document to see a teammate’s changes.</p>
+          <p className="hint">
+            Saved changes appear automatically when you have no pending edits. Simultaneous edits are
+            kept separate.
+          </p>
           {active.length === 1 && (
             <p className="hint">
               To try this,{' '}

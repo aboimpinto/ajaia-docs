@@ -37,9 +37,10 @@ Feature: Create and reopen a rich text document
 
   Scenario: Recover both drafts after concurrent edits
     When I create "Trip plan" with the text "First draft"
-    And I open the same document in a second tab
+    And I take a second tab offline with the same document open
     And I rename it to "Latest version"
-    And I rename the older tab's document to "Other version"
+    And I rename the offline draft to "Other version"
+    And I reconnect the second tab and retry saving
     Then the older tab reports a conflict
     When I save the older tab as a copy
     Then the copy is named "Copy of Other version"

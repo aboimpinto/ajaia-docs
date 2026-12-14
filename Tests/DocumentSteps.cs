@@ -103,6 +103,7 @@ public sealed class DocumentSteps : IDisposable
     [Then("the active roles are {string}")]
     public async Task ActiveRoles(string expected)
     {
+        Assert.Equal(version.ToString(), response.Headers.GetValues("X-Document-Version").Single());
         var active = await response.Content.ReadFromJsonAsync<JsonElement>();
         Assert.Equal(expected.Split(','), active.EnumerateArray().Select(p => p.GetProperty("role").GetString()));
     }

@@ -39,7 +39,7 @@ Feature: See who has the same document open
 
   Scenario: A disconnected teammate expires and can rejoin without reloading the document
     When "Leo Park" opens the brief from another connection
-    Then the footer shows "Leo Park is here"
+    Then the editor header shows "Leo Park is here"
     When the other connection goes offline
     And I open Who’s here
     Then the disconnected teammate expires

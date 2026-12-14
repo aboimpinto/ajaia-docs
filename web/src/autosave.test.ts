@@ -42,3 +42,30 @@ it('reports a conflict without advancing to an unseen version', async () => {
   expect(report).toHaveBeenLastCalledWith('Conflict', 'Changed')
   expect(save.dirty).toBe(true)
 })
+
+it('accepts newer saved content once and uses its version for the next edit', async () => {
+  const write = vi.fn().mockResolvedValue({ version: 5 })
+  const save = new Autosave(1, write, vi.fn())
+  const apply = vi.fn()
+  save.receive(4, apply)
+  save.receive(4, apply)
+  save.receive(3, apply)
+  expect(apply).toHaveBeenCalledTimes(1)
+  save.queue(draft('Next'))
+  await save.flush()
+  expect(write).toHaveBeenCalledWith(draft('Next'), 4)
+})
+
+it('protects edits made while a remote change was loading, including failed saves', async () => {
+  const save = new Autosave(3, vi.fn().mockRejectedValue(new Error('Offline')), vi.fn())
+  const apply = vi.fn()
+  expect(save.canReceive(4)).toBe(true)
+  save.queue(draft('Mine'))
+  save.receive(4, apply)
+  const pending = save.flush()
+  save.receive(4, apply)
+  await pending
+  save.receive(4, apply)
+  expect(apply).not.toHaveBeenCalled()
+  expect(save.dirty).toBe(true)
+})

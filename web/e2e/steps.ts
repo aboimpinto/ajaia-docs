@@ -6,6 +6,8 @@ type Scenario = {
   bookmark: string
   count: number
   other?: Page
+  myStart?: number
+  otherStart?: number
   download?: { name: string; text: string; bytes: Buffer }
 }
 export const test = base.extend<{ scenario: Scenario }>({
@@ -146,9 +148,24 @@ When('I open the same document in a second tab', async ({ page, scenario, contex
   await scenario.other.goto(page.url())
   await expect(body(scenario.other)).toBeVisible()
 })
-When("I rename the older tab's document to {string}", async ({ scenario }, name) =>
-  title(scenario.other!).fill(name),
+When(
+  'I take a second tab offline with the same document open',
+  async ({ page, scenario, context, browser }) => {
+    const other = await browser.newPage({ storageState: await context.storageState() })
+    scenario.other = other
+    await other.goto(page.url())
+    await expect(body(other)).toBeEditable()
+    await other.context().setOffline(true)
+  },
 )
+When('I rename the offline draft to {string}', async ({ scenario }, name) => {
+  await title(scenario.other!).fill(name)
+  await expect(scenario.other!.getByRole('status')).toHaveText('Failed')
+})
+When('I reconnect the second tab and retry saving', async ({ scenario }) => {
+  await scenario.other!.context().setOffline(false)
+  await button(scenario.other!, 'Retry').click()
+})
 Then('the older tab reports a conflict', async ({ scenario }) =>
   expect(scenario.other!.getByRole('status')).toHaveText('Conflict'),
 )
@@ -180,12 +197,14 @@ When('I switch to {string}', async ({ page }, member) => {
   await expect(library(page)).toBeVisible()
 })
 Then('sharing controls are hidden', async ({ page }) => expect(button(page, 'Share')).toHaveCount(0))
-Then('the title and body are read only', async ({ page }) => {
+async function readOnly(page: Page) {
   await expect(title(page)).not.toBeEditable()
   await expect(body(page)).toHaveAttribute('contenteditable', 'false')
   await expect(page.getByRole('group', { name: 'Text formatting' })).toHaveCount(0)
   await expect(page.getByRole('status')).toHaveText('View only')
-})
+}
+Then('the title and body are read only', async ({ page }) => readOnly(page))
+Then('the other tab is still read only', async ({ scenario }) => readOnly(scenario.other!))
 When('I bookmark this document', async ({ page, scenario }) => {
   scenario.bookmark = page.url()
 })
@@ -548,6 +567,8 @@ When(
     ])
     scenario.other = other
     await openAs(other, name, document)
+    scenario.myStart = await page.evaluate(() => performance.timeOrigin)
+    scenario.otherStart = await other.evaluate(() => performance.timeOrigin)
   },
 )
 Then('I am the only person listed', async ({ page }) => onlyPerson(page, 'Maya Chen'))
@@ -576,15 +597,15 @@ Then('the other tab can no longer see the roster', async ({ scenario }) => {
 When(
   '{string} opens the brief from another connection',
   async ({ browser, context, page, scenario }, name) => {
-    // Same demo cookie, independent network state so only the teammate goes offline.
+    // Same workspace, independent network state so only the teammate goes offline.
     const other = await browser.newPage({ storageState: await context.storageState() })
     scenario.other = other
     await other.goto(new URL('/', page.url()).href)
     await openAs(other, name, 'Product launch brief')
   },
 )
-Then('the footer shows {string}', async ({ page }, label) => {
-  await expect(page.locator('footer')).toContainText(label, { timeout: 9000 })
+Then('the editor header shows {string}', async ({ page }, label) => {
+  await expect(page.getByRole('banner')).toContainText(label, { timeout: 9000 })
 })
 When('the other connection goes offline', async ({ scenario }) =>
   scenario.other!.context().setOffline(true),
@@ -593,3 +614,32 @@ Then('the disconnected teammate expires', async ({ page }) => onlyPerson(page, '
 When('the other connection comes back online', async ({ scenario }) =>
   scenario.other!.context().setOffline(false),
 )
+
+When(
+  'the other tab renames the document to {string} and writes {string} in bold',
+  async ({ scenario }, name, text) => {
+    const other = scenario.other!
+    await title(other).fill(name)
+    await edit(other, text)
+    await other.keyboard.press('ControlOrMeta+a')
+    await button(other, 'Bold').click()
+    await expect(body(other).locator('strong')).toHaveText(text)
+    await saved(other)
+  },
+)
+Then('I see {string} and {string} in bold without reloading', async ({ page, scenario }, name, text) => {
+  await expect(title(page)).toHaveValue(name, { timeout: 9000 })
+  await expect(body(page).locator('strong')).toHaveText(text, { timeout: 9000 })
+  await saved(page)
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(scenario.myStart)
+})
+Then('the other tab receives {string} without reloading', async ({ page, scenario }, text) => {
+  await saved(page)
+  const other = scenario.other!
+  await expect(body(other)).toHaveText(text, { timeout: 9000 })
+  expect(await other.evaluate(() => performance.timeOrigin)).toBe(scenario.otherStart)
+})
+Then('the other tab displays {string} underlined', async ({ scenario }, text) => {
+  await expect(body(scenario.other!).locator('u')).toHaveText(text, { timeout: 9000 })
+  await saved(scenario.other!)
+})

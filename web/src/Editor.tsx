@@ -1,5 +1,6 @@
 import FileIcon from './FileIcon'
 import Presence from './Presence'
+import { usePresence } from './usePresence'
 import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState, type Editor as TextEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
@@ -52,11 +53,16 @@ export default function Editor({
   const editable = owner || doc.grants.some((g) => g.memberId === me.id && g.role === 'editor')
   const path = root + '/' + doc.id
   const titleInput = useRef<HTMLTextAreaElement>(null)
+  const { roster, notifySaved } = usePresence(doc.id, me.id, receiveVersion)
   const [save] = useState(
     () =>
       new Autosave(
         initial.version,
-        (draft, version) => api(path, 'PUT', { ...draft, version }),
+        async (draft, version) => {
+          const result = await api<{ version: number }>(path, 'PUT', { ...draft, version })
+          notifySaved()
+          return result
+        },
         (state, message) => {
           setStatus(state)
           showProblem(message || '')
@@ -131,6 +137,36 @@ export default function Editor({
     }
   }, [save, editable, initial.title, editor])
 
+  async function receiveVersion(version: number) {
+    if (!editor || editor.isDestroyed || !save.canReceive(version)) return
+    try {
+      const remote = await api<FullDoc>(path)
+      if (editor.isDestroyed || editor.view.composing) return
+      save.receive(remote.version, () => {
+        const next = markdown ? parseMarkdown(remote.content.text ?? '').toJSON() : remote.content
+        if (!editor.state.doc.eq(editor.schema.nodeFromJSON(next))) {
+          const { from, to } = editor.state.selection
+          editor
+            .chain()
+            .setMeta('addToHistory', false)
+            .setContent(next, { emitUpdate: false })
+            .setTextSelection({ from, to })
+            .run()
+        }
+        content.current = remote.content
+        setTitle(remote.title)
+        setDoc((current) => ({
+          ...current,
+          title: remote.title,
+          version: remote.version,
+          content: remote.content,
+        }))
+      })
+    } catch {
+      // A failed background read leaves the local version intact. The next check retries.
+    }
+  }
+
   async function copy() {
     if (!editor) return
     try {
@@ -187,6 +223,7 @@ export default function Editor({
             <Star size={17} className={doc.starred ? 'gold' : ''} />
           </button>
         </div>
+        <Presence roster={roster} me={me} team={team} />
         <span className="save" role="status">
           {editable ? (
             <>
@@ -296,7 +333,6 @@ export default function Editor({
           {editor && <WordCount editor={editor} />}
           {markdown && <span>Markdown</span>}
         </div>
-        <Presence documentId={doc.id} me={me} team={team} />
         <span>
           {owner ? 'Owned by you' : 'Shared by ' + team.find((m) => m.id === doc.ownerId)?.name}
         </span>

@@ -49,7 +49,7 @@ The selectable profiles let reviewers try every role without registering. Use sa
 
 ## Who’s here
 
-The [editor](../web/src/Presence.tsx) checks in every four seconds with a random ID for each open tab. The API checks the workspace and current grants, then returns the profiles with this document open and their roles. It reads only access metadata. A visit never updates the saved content, version or position in the recent list.
+The [editor](../web/src/usePresence.ts) checks in every four seconds with a random ID for each open tab. The API checks the workspace and current grants, then returns the profiles with this document open and their roles. It includes the saved version in the `X-Document-Version` response header without reading the body. A visit never updates the saved content, version or position in the recent list.
 
 The [presence service](../Api/DocumentPresence.cs) tracks tabs in memory on the single AWS app instance. Leaving sends a best-effort removal request. A missed disconnect expires after 12 seconds. Background tabs that browsers suspend can disappear until they resume. A restart clears the list and open tabs repopulate it on their next check. This kept the feature independent of autosave and avoided a new service. Multiple instances would need shared presence storage.
 
@@ -59,7 +59,11 @@ The [presence service](../Api/DocumentPresence.cs) tracks tabs in memory on the 
 2. The API locks the document row in a short transaction, reads current grants and checks the version supplied by the browser. This orders saves against revocations. A successful edit increments the version.
 3. A stale save receives HTTP 409. Its author can keep a separate copy or reload the saved version. Network failures leave the draft in memory for retry. Refreshing despite an unsaved-changes warning can lose that draft.
 
-Version checks prevent silent overwrites and fit the timebox. Collaborators reopen a document to see remote changes. Simultaneous merging, revision history and offline storage remain outside this version.
+When another tab joins or saves, it sends a signal through `BroadcastChannel` to trigger an early check. The signal carries no names or document content. The periodic check also works if the browser misses a signal.
+
+The [editor](../web/src/Editor.tsx) fetches a newer version only when it has no pending edits. It checks again after the request in case the writer started typing. Applying remote content skips undo history and autosave so the receiving tab does not write it back. [Two-tab scenarios](../web/e2e/features/sync.feature) check changes in both directions and read-only access.
+
+Simultaneous merging, revision history and offline storage remain outside this version.
 
 ## Verification
 

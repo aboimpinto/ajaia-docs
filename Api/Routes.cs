@@ -224,15 +224,16 @@ static class Routes
     static async Task<IResult> Visit(HttpContext http, DocsDb db, DocumentPresence presence, Guid id, Guid tab)
     {
         var actor = Current(http);
-        // Recheck grants on each visit. Never fetch the body or update the document version.
+        // Read the current grants and version without fetching or modifying the document body.
         var doc = await db.Documents.AsNoTracking()
             .Where(d => d.Id == id && d.WorkspaceId == actor.Workspace)
-            .Select(d => new { d.OwnerId, Grants = d.Grants.Select(g => new { g.MemberId, g.Role }).ToArray() })
+            .Select(d => new { d.OwnerId, d.Version, Grants = d.Grants.Select(g => new { g.MemberId, g.Role }).ToArray() })
             .SingleOrDefaultAsync();
         if (doc == null) return Missing();
         var roles = doc.Grants.ToDictionary(g => g.MemberId, g => g.Role);
         roles[doc.OwnerId] = "owner";
         if (!roles.ContainsKey(actor.User)) return Missing();
+        http.Response.Headers["X-Document-Version"] = doc.Version.ToString();
         var active = presence.Visit(actor.Workspace, id, actor.User, tab, roles.Keys.ToArray());
         return Results.Ok(active.Select(memberId => new { memberId, role = roles[memberId] }));
     }
