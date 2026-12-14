@@ -14,7 +14,8 @@ import { downloadDocument } from './download'
 import { downloadFormat } from './fileFormat'
 import { markdownExtensions, parseMarkdown, serializeMarkdown } from './markdown'
 import Toolbar from './Toolbar'
-import { Autosave, type EditRange, type Status } from './autosave'
+import { Autosave, type Status } from './autosave'
+import { editRange, type EditRange } from './editRange'
 
 function WordCount({ editor }: { editor: TextEditor }) {
   const words = useEditorState({
@@ -138,8 +139,8 @@ export default function Editor({
       const end = inverse.map(to, 1)
       recordEdit(
         titleInput.current?.value.trim() || 'Untitled document',
-        { position, end: to > position ? to : undefined },
-        { position: prior, end: end > prior ? end : undefined },
+        editRange(editor.state.doc, markdown, position, to),
+        editRange(transaction.before, markdown, prior, end),
       )
     },
   })

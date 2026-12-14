@@ -3,6 +3,7 @@ import type { Editor } from '@tiptap/react'
 import { Selection } from '@tiptap/pm/state'
 import type { Member } from './api'
 import type { Roster } from './usePresence'
+import { resolveRange } from './editRange'
 
 type MarkerProps = {
   editor: Editor
@@ -111,14 +112,15 @@ export default function EditMarkers({ editor, roster, version, team, me }: Props
   return roster.map(({ memberId, edit, remainingMs, role }) => {
     if (memberId === me || role === 'viewer' || edit?.version !== version || !remainingMs) return null
     const member = team.find((person) => person.id === memberId)
-    if (!member) return null
+    const range = resolveRange(editor.state.doc, edit)
+    if (!member || !range) return null
     return (
       <EditMarker
         key={memberId}
         editor={editor}
         member={member}
-        position={edit.position}
-        end={edit.end}
+        position={range.position}
+        end={range.end}
         remainingMs={remainingMs}
       />
     )

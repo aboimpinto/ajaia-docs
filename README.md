@@ -90,7 +90,7 @@ npm run dev
 Open [http://127.0.0.1:5173](http://127.0.0.1:5173). Vite forwards API requests to port 5260. If using a different PostgreSQL instance, set `ConnectionStrings__Docs` for the app and `TEST_POSTGRES` for the test runner. The test account must be able to create databases.
 
 - [44 executable Gherkin scenarios](Tests/Features) run via Reqnroll and xUnit against the ASP.NET Core HTTP pipeline and a fresh PostgreSQL database. Each run creates and drops its own randomly named test database.
-- Twelve Vitest tests cover [autosave](web/src/autosave.test.ts) and [Markdown parsing and serialization](web/src/markdown.test.ts).
+- Fourteen Vitest tests cover [autosave](web/src/autosave.test.ts), [marker placement](web/src/editRange.test.ts) and [Markdown parsing and serialization](web/src/markdown.test.ts).
 - For a manual conflict check, open a document in two tabs. Set the second tab offline in browser developer tools and edit it. Save a change in the first tab. Bring the second tab online and choose **Retry**. **Save a copy** preserves the second draft without overwriting the first.
 
 ## Run the Playwright end-to-end scenarios
@@ -119,7 +119,7 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 | [5 file type scenarios](web/e2e/features/file-types.feature) | Icons, rename, refresh, starring, shared edits and viewer downloads |
 | [6 import scenarios](web/e2e/features/import.feature) | UTF-8, literal markup, phone downloads, invalid type, empty, oversized and binary files |
 | [4 Word scenarios](web/e2e/features/word.feature) | Upload, drop, formatting, reopen, download, reimport, sharing, damaged and oversized files |
-| [21 Markdown scenarios](web/e2e/features/markdown.feature) | Import, all toolbar styles, autosave, collaboration, conflict recovery, download, source checks and reimport |
+| [23 Markdown scenarios](web/e2e/features/markdown.feature) | Import, all toolbar styles, autosave, collaboration, trailing spaces and marker placement, conflict recovery, download, source checks and reimport |
 | [5 presence scenarios](web/e2e/features/presence.feature) | Two profiles, duplicate tabs, document isolation, revocation and offline expiry with rejoining |
 | [6 edit marker scenarios](web/e2e/features/markers.feature) | Typing, title changes, forward and backward selections, mid-sentence insertion, expiry, phone layout and downloads |
 | [4 automatic update scenarios](web/e2e/features/sync.feature) | Two editors exchanging formatted changes in all three formats and a viewer following edits without a reload |
@@ -128,7 +128,7 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 44 HTTP integration scenarios, 12 unit tests and 86 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 44 HTTP integration scenarios, 14 unit tests and 88 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

@@ -791,3 +791,36 @@ Then('I see {string} above the insertion before {string}', async ({ page }, memb
   expect(Math.abs(box.x - caret.x)).toBeLessThan(4)
   expect(Math.abs(box.y + box.height - caret.y)).toBeLessThan(4)
 })
+
+When(
+  'I import a roadmap with a bold paragraph followed by an underlined paragraph',
+  async ({ page }) => {
+    await importMarkdown(
+      page,
+      'Roadmap.md',
+      '# Roadmap\n\n- Review the route\n\n**The draft**\n\n<u>Next steps</u>',
+    )
+  },
+)
+When(
+  'I append {string} and {int} trailing spaces to the bold paragraph',
+  async ({ page }, suffix, count) => {
+    await body(page).locator('strong').click()
+    await page.keyboard.press('End')
+    await page.keyboard.insertText(suffix + ' '.repeat(count))
+    await saved(page)
+  },
+)
+Then('Leo sees Maya’s marker just after {string} on the bold line', async ({ scenario }, text) => {
+  const other = scenario.other!
+  const bold = body(other).locator('strong')
+  await expect(bold).toHaveText(text, { timeout: 9000 })
+  await expectMarker(other, 'Maya Chen', bold)
+  const line = (await bold.boundingBox())!
+  const name = (await other.locator('.edit-tag').boundingBox())!
+  expect(name.x - (line.x + line.width)).toBeGreaterThan(0)
+  expect(name.x - (line.x + line.width)).toBeLessThan(15)
+})
+Then('the next paragraph is still underlined in Leo’s tab', async ({ scenario }) => {
+  await expect(body(scenario.other!).locator('u')).toHaveText('Next steps')
+})

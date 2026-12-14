@@ -225,7 +225,8 @@ static class Routes
     {
         var actor = Current(http);
         if (edit is { Position: < 0 or > 1000000 } or { Version: < 1 } or { End: > 1000000 } ||
-            (edit?.End is int end && (edit.Position == 0 || end <= edit.Position)))
+            (edit?.End is int end && (edit.Position == 0 || end <= edit.Position)) ||
+            edit?.StartAnchor?.Valid() == false || edit?.EndAnchor?.Valid() == false)
             return Error("Invalid edit location.");
         // Read the current grants and version without fetching or modifying the document body.
         var doc = await db.Documents.AsNoTracking()

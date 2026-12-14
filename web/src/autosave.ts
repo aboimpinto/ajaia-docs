@@ -1,7 +1,7 @@
 import type { JSONContent } from '@tiptap/react'
 import { RequestError } from './api'
+import type { EditRange } from './editRange'
 
-export type EditRange = { position: number; end?: number }
 type Draft = { title: string; content: JSONContent; location: EditRange }
 type Save = (draft: Draft, version: number) => Promise<{ version: number }>
 export type Status = 'Saved' | 'Unsaved' | 'Saving…' | 'Conflict' | 'Failed'

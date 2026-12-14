@@ -120,3 +120,19 @@ Feature: Keep Markdown editable from import to download
     When I refresh after saving
     Then "Start here" is displayed as "Bold"
     And the original is still a rich text document
+
+  Scenario Outline: A Markdown marker stays at the end of a bold paragraph after spaces are normalized
+    When I import a roadmap with a bold paragraph followed by an underlined paragraph
+    And I give "Leo Park" editor access
+    And I open Who’s here
+    And "Leo Park" opens "Roadmap" using the other tab link
+    And I choose "Done"
+    Then the editor header shows "Leo Park is here"
+    When I append " is ready" and <spaces> trailing spaces to the bold paragraph
+    Then Leo sees Maya’s marker just after "The draft is ready" on the bold line
+    And the next paragraph is still underlined in Leo’s tab
+
+    Examples:
+      | spaces |
+      | 1      |
+      | 2      |

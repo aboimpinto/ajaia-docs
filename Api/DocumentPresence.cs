@@ -3,7 +3,12 @@ using Microsoft.Extensions.Caching.Memory;
 namespace Ajaia;
 
 // Zero denotes the title. Positive positions are offsets in a specific ProseMirror document.
-record EditLocation(int Version, int Position, int? End = null);
+// Markdown can lose whitespace between two views of the same revision.
+record TextAnchor(int Block, int Offset)
+{
+    public bool Valid() => Block is >= 0 and <= 100000 && Offset is >= 0 and <= 1000000;
+}
+record EditLocation(int Version, int Position, int? End = null, TextAnchor? StartAnchor = null, TextAnchor? EndAnchor = null);
 record Visitor(int MemberId, string Role, EditLocation? Edit, int RemainingMs);
 
 sealed class DocumentPresence(IMemoryCache cache, TimeProvider clock)

@@ -1,6 +1,6 @@
 import { useEffect, useEffectEvent, useRef, useState } from 'react'
 import { root } from './api'
-import type { EditRange } from './autosave'
+import type { EditRange } from './editRange'
 
 type EditLocation = EditRange & { version: number }
 type Visitor = {

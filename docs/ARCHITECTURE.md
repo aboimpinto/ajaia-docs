@@ -55,7 +55,7 @@ The [presence service](../Api/DocumentPresence.cs) tracks tabs in memory on the 
 
 An editor can include the saved version and a position or selection range in a check-in. During typing, the marker starts at the change in the last shared version. After autosave, it moves to the saved position. The server drops markers after seven seconds, on version mismatch or when the writer loses edit access. These signals contain no draft text.
 
-The [marker](../web/src/EditMarkers.tsx) uses ProseMirror positions so each browser can measure the text in its own layout, including [wrapped lines on phones](screenshots/edit-marker-mobile.png). A temporary CSS highlight marks the formatted words in supporting browsers. The name stays outside the editable content and disappears while the receiving tab has unsaved work.
+The [marker](../web/src/EditMarkers.tsx) uses ProseMirror positions so each browser can measure the text in its own layout, including [wrapped lines on phones](screenshots/edit-marker-mobile.png). For Markdown, a [paragraph index and offset](../web/src/editRange.ts) also keep markers on the right line when parsing removes trailing spaces or empty paragraphs. A temporary CSS highlight marks the formatted words in supporting browsers. The name stays outside the editable content and disappears while the receiving tab has unsaved work.
 
 ## Protecting a draft
 
