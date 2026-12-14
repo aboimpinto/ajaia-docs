@@ -2,11 +2,11 @@
 
 [Watch the recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4)
 
-The video uses a screen recording of the deployed app with synthetic narration.
+The video uses a screen recording of the Docker build in Chromium with synthetic narration.
 
 ## 00:00 · The live workspace
 
-Welcome to Ajaia Docs. This is the live application. For this walkthrough, Maya is planning a team trip. She needs to write a short brief, bring in some field notes, and get feedback from Leo. Let's follow that document from the first draft to the final edit.
+Welcome to Ajaia Docs. This is the application running in Chromium. For this walkthrough, Maya is planning a team trip. She needs to write a short brief, bring in some field notes, and get feedback from Leo. Let's follow that document from the first draft to the final edit.
 
 ## 00:18 · Demo accounts
 
@@ -20,11 +20,11 @@ Maya starts a new document and names it Team hike. Pressing Enter takes her stra
 
 Let's make the first line a heading, emphasize the meeting time, and turn those last two lines into a list. The toolbar follows the current selection. Once the cloud icon says saved, it's safe to refresh. The heading, emphasis, and list all come back.
 
-## 01:11 · Grant access
+## 01:10 · Grant access
 
 The Share dialog gives Maya control over this document. She makes Leo an editor so he can change the meeting time. Sofia only needs to read the plan, so Maya gives her viewer access. Each change takes effect immediately. Only the owner can change these permissions.
 
-## 01:29 · Edit as Leo
+## 01:28 · Edit as Leo
 
 Switching to Leo shows a different library. Under Shared with me, there's the team hike, with Maya listed as the owner. Leo opens it and adds a note about the return train. He has the formatting toolbar, but he can't invite other people or delete Maya's document.
 
@@ -32,22 +32,26 @@ Switching to Leo shows a different library. Under Shared with me, there's the te
 
 Here's the same document from Sofia's account. The return train is already visible. The “View only” label replaces the save indicator, and there are no editing controls. The server checks permissions on every request, including when someone follows a saved bookmark after access has been removed.
 
-## 02:06 · Import a text file
+## 02:05 · Import, edit and download Markdown
 
-Back in Maya's workspace, let's bring in a file. Import accepts a plain text file of up to one hundred kilobytes. The file name becomes the document title, and each line becomes an editable paragraph. The original file isn't kept. Maya can rename these notes and find them again using search.
+Back in Maya's workspace, let's import a Markdown file. Both plain text and Markdown are supported. The headings, quote and list are editable. Maya adds a deadline, underlines the task and renames the document. Changes save as Markdown, and the download button gives her an updated file.
 
-## 02:26 · Keep both drafts
+## 02:25 · The downloaded source
+
+Here's the downloaded file. The last bullet keeps the deadline, with underline tags around the updated text.
+
+## 02:33 · Keep both drafts
 
 The scope is deliberately small. Sharing works between the demo profiles. People see changes when they reopen the document. There are no live cursors or automatic merges. If two tabs edit the same version, the server rejects the stale save. The second writer can keep their draft as a separate copy.
 
-## 02:45 · Implementation
+## 02:52 · Implementation
 
 The React client uses Tiptap for editing. An ASP.NET Core service stores structured document content, ownership, and access grants in Postgres. A single Docker image serves both the client and the API. Nginx handles HTTPS on the AWS host.
 
-## 03:05 · Testing and delivery
+## 03:12 · Testing and delivery
 
 The Gherkin scenarios run at two levels. The integration tests send requests through the real server code. Playwright drives the browser against the packaged application. On a release tag, GitHub Actions runs those checks, publishes the tested image, and deploys it to AWS.
 
-## 03:25 · AI workflow
+## 03:32 · AI workflow
 
 OpenAI Codex helped build the editor, write tests, and investigate failures. One useful discovery came from the browser tests. Fast typing after a title change could lose the first input. Moving focus immediately and checking it before typing fixed the problem. The source, setup instructions, and tradeoffs are in the public repository.
