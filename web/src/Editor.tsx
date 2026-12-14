@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState } from 'react'
-import { EditorContent, useEditor, useEditorState } from '@tiptap/react'
+import { EditorContent, useEditor, useEditorState, type Editor as TextEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
 import { ArrowLeft, CloudCheck, Eye, Star, UserPlus } from 'lucide-react'
@@ -8,6 +8,18 @@ import { Profile } from './controls'
 import { Share } from './Share'
 import Toolbar from './Toolbar'
 import { Autosave, type Status } from './autosave'
+
+function WordCount({ editor }: { editor: TextEditor }) {
+  const words = useEditorState({
+    editor,
+    selector: ({ editor }) => editor.getText().match(/\S+/g)?.length || 0,
+  })
+  return (
+    <span>
+      {words} {words === 1 ? 'word' : 'words'}
+    </span>
+  )
+}
 
 export default function Editor({
   initial,
@@ -74,9 +86,6 @@ export default function Editor({
         })
     },
   })
-  const words =
-    useEditorState({ editor, selector: ({ editor }) => editor?.getText().match(/\S+/g)?.length || 0 }) ||
-    0
   useEffect(() => {
     if (initial.title === 'Untitled document' && editable) titleInput.current?.select()
     const warn = (e: BeforeUnloadEvent) => {
@@ -232,9 +241,7 @@ export default function Editor({
         </div>
       </div>
       <footer>
-        <span>
-          {words} {words === 1 ? 'word' : 'words'}
-        </span>
+        {editor && <WordCount editor={editor} />}
         <span>
           {owner ? 'Owned by you' : 'Shared by ' + team.find((m) => m.id === doc.ownerId)?.name}
         </span>

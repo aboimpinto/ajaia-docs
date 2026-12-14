@@ -200,3 +200,7 @@ When('I use a phone-sized screen', async ({ page }) => page.setViewportSize({ wi
 Then('the page fits the viewport', async ({ page }) => {
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true)
 })
+
+Then('the word count is {string}', async ({ page }, count) => {
+  await expect(page.locator('footer')).toContainText(count)
+})

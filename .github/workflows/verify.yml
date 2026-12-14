@@ -97,7 +97,11 @@ jobs:
           docker load < image.tar.gz
           printf '%s' "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
           docker tag ajaia-docs:tested "$IMAGE:$GITHUB_REF_NAME"
-          docker push "$IMAGE:$GITHUB_REF_NAME"
+          for delay in 0 5 15; do
+            sleep "$delay"
+            if docker push "$IMAGE:$GITHUB_REF_NAME"; then break; fi
+            if [[ "$delay" == 15 ]]; then exit 1; fi
+          done
           digest=$(docker inspect --format '{{index .RepoDigests 0}}' "$IMAGE:$GITHUB_REF_NAME")
           echo "digest=${digest##*@}" >> "$GITHUB_OUTPUT"
           docker logout ghcr.io

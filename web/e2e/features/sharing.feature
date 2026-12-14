@@ -22,6 +22,7 @@ Feature: Share a draft and enforce the chosen permission
     And I open "Team plan" from the list
     Then the body contains "Meet at noon"
     And the title and body are read only
+    And the word count is "3 words"
     And sharing controls are hidden
 
   Scenario: Revocation removes both the listing and bookmarked access
