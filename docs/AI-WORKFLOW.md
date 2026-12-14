@@ -16,6 +16,7 @@ Codex scaffolded the .NET and React projects, connected Tiptap to the API, wrote
 - When I opened an imported Word document, the generated interface still offered a Markdown download. I asked for the original file type on download. A Gherkin outline now covers Word, text and Markdown through shared edits and reimport. Playwright also caught a development server reload during the first Word download. Adding the Word library to Vite’s dependency list fixed it.
 
 - I spotted a DOC badge on drafts that downloaded as Markdown. Two browser checks reproduced it on an existing draft and a new one. The badge and download now use the same format mapping.
+- Codex initially proposed Markdown as the only format for **New document**. After reviewing the assignment requirements, I decided that users should be able to create a blank document in any format they could import. I asked for a dropdown with Word (`.docx`), plain text (`.txt`) and Markdown (`.md`), with downloads preserving the selected format.
 
 ## Checks
 
