@@ -7,11 +7,13 @@
 | --- | --- |
 | Live application | [ajaia.aboimpinto.cloud-ip.cc](https://ajaia.aboimpinto.cloud-ip.cc/) |
 | Public source repository | [github.com/aboimpinto/ajaia-docs](https://github.com/aboimpinto/ajaia-docs) |
-| Walkthrough | [Watch the MP4](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
+| Walkthrough | [Watch the 3 min 48 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
 | Local setup | [README.md](README.md) |
 | Browser tests | [30 Playwright Gherkin scenarios](web/e2e/features) |
 | API integration tests | [16 Reqnroll Gherkin scenarios](Tests/Features) |
-| CI/CD | [Release process](deploy/README.md) · [GitHub Actions](https://github.com/aboimpinto/ajaia-docs/actions) |
+| CI/CD | [Release process](deploy/README.md) · [Successful AWS release](https://github.com/aboimpinto/ajaia-docs/actions/runs/49275693479) |
+
+**Release AjaiaDocs-v1.0.4** passed 30 Playwright scenarios, 16 API scenarios and 3 autosave tests. The video combines a recording of the deployed application with closing slides and synthetic narration.
 
 ### Try the sharing flow
 
