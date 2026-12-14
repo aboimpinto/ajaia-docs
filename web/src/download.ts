@@ -3,10 +3,18 @@ import type { Doc } from './api'
 import { serializeMarkdown } from './markdown'
 import { downloadFormat } from './fileFormat'
 
-export async function downloadDocument(doc: Doc, body: EditorNode, source?: string) {
-  const { extension } = downloadFormat(doc.fileType)
+export async function downloadDocument(
+  doc: Doc,
+  body: EditorNode,
+  source?: string,
+  target?: 'pdf' | 'md',
+) {
+  const extension = target ?? downloadFormat(doc.fileType).extension
   let file: Blob
-  if (extension === 'docx') {
+  if (extension === 'pdf') {
+    const { pdfFile } = await import('./pdf')
+    file = await pdfFile(doc.title, body)
+  } else if (extension === 'docx') {
     const { wordFile } = await import('./word')
     file = await wordFile(doc.title, body)
   } else if (extension === 'txt') {
@@ -20,7 +28,7 @@ export async function downloadDocument(doc: Doc, body: EditorNode, source?: stri
   const name = doc.title
     .trim()
     .replace(/[\\/:*?"<>|]/g, '_')
-    .replace(/\.(md|txt|docx)$/i, '')
+    .replace(/\.(md|txt|docx|pdf)$/i, '')
   link.download = (name || 'Untitled document') + '.' + extension
   link.click()
   setTimeout(() => URL.revokeObjectURL(link.href), 1000)

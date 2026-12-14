@@ -177,3 +177,60 @@
 ::highlight(writer-3) {
   background-color: #b8f2df;
 }
+
+@media (max-width: 510px) {
+  .editor-top {
+    display: grid;
+    grid-template-columns: auto minmax(0, 1fr) auto auto auto;
+    grid-template-areas:
+      'back name name share profile'
+      'people people saved export export';
+  }
+  .editor-top > button:first-child {
+    grid-area: back;
+  }
+  .editor-top .editor-name {
+    grid-area: name;
+  }
+  .editor-top .primary {
+    grid-area: share;
+  }
+  .editor-top .profile {
+    grid-area: profile;
+  }
+  .editor-top .presence {
+    grid-area: people;
+    justify-self: start;
+    margin: 0;
+    width: auto;
+    min-height: 32px;
+    font-size: 12px;
+    white-space: normal;
+    text-align: left;
+  }
+  .editor-top .presence:not(.together) span,
+  .editor-top .export-toggle span {
+    display: inline;
+  }
+  .editor-top .presence-avatars {
+    display: none;
+  }
+  .editor-top .save {
+    grid-area: saved;
+  }
+  .editor-top .downloads {
+    grid-area: export;
+    justify-self: end;
+  }
+  .editor-top .downloads .secondary {
+    font-size: 12px;
+    padding-inline: 6px;
+    border: 1px solid var(--line);
+  }
+  .editor-top .downloads .export-toggle {
+    border-left: 0;
+  }
+  .editor-top .download svg {
+    display: inline;
+  }
+}

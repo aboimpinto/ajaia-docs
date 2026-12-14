@@ -544,3 +544,67 @@ body {
   font-family: 'Inter Variable', sans-serif;
   color: var(--ink);
 }
+
+.downloads {
+  display: inline-flex;
+  align-items: center;
+  flex: none;
+}
+.downloads .download {
+  border-radius: 9px 0 0 9px;
+}
+.downloads .export-toggle {
+  border-radius: 0 9px 9px 0;
+  border-left: 0;
+  gap: 5px;
+  padding-inline: 11px;
+}
+.export-menu {
+  width: 225px;
+}
+.export-menu > div:first-child,
+.export-menu small {
+  color: var(--muted);
+  font-size: 12px;
+}
+.export-menu > div:first-child {
+  padding: 8px 12px;
+}
+.export-menu small {
+  margin-left: auto;
+}
+@media (max-width: 980px) {
+  .export-toggle span {
+    display: none;
+  }
+}
+@media (max-width: 760px) {
+  .downloads .export-toggle {
+    height: 34px;
+    padding: 0 4px;
+    border: 0;
+    min-width: 24px;
+  }
+  .editor-top .download svg {
+    display: none;
+  }
+}
+
+@media (761px <= width <= 980px) {
+  .editor-top {
+    gap: 8px;
+    padding-inline: 12px;
+  }
+  .editor-top .secondary,
+  .editor-top .primary {
+    padding-inline: 10px;
+  }
+  .editor-top .profile > svg,
+  .editor-top .primary svg,
+  .editor-top .save svg {
+    display: none;
+  }
+  .editor-top .presence-avatars {
+    display: none;
+  }
+}

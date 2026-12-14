@@ -211,7 +211,8 @@ export function Guide({ close }: { close: () => void }) {
         <strong>Choose a file type</strong>
         <p>
           Choose New document, then Markdown, Word or plain text. Downloads keep the selected format.
-          Text files omit styling when downloaded.
+          Text files omit styling when downloaded. Export a PDF from any document or a Markdown copy from
+          Word or plain text.
         </p>
         <strong>Try sharing</strong>
         <p>

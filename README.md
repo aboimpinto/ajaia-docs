@@ -44,6 +44,18 @@ Use the [New document menu](docs/screenshots/new-document.png) to create a blank
 - **Plain text** opens with one paragraph per line. Markup stays literal. Styles applied in the app persist there, even though a text file cannot store them.
 - **Older drafts** created before the format menu was available keep their Markdown downloads. Text files imported before version 1.0.6 also have this behavior because earlier releases discarded their origin.
 
+### Export a copy
+
+Choose [Export](docs/screenshots/export.png) beside the original download button. On narrow screens, use the chevron. Exporting leaves the saved file type and permissions unchanged. Viewers can download and export the document they can read.
+
+| Document | Original download | Export a copy |
+| --- | --- | --- |
+| Word | .docx | PDF or Markdown |
+| Plain text | .txt | PDF or Markdown |
+| Markdown | .md | PDF |
+
+Compare the sample Word file with its [PDF](docs/Trip%20briefing.pdf) and [Markdown](docs/Trip%20briefing.md) exports. The PDF uses selectable text, A4 pages and page numbers. It follows the editor’s content and styles. Word layouts and embedded images are outside the import scope. Some scripts and emoji fall outside the embedded Roboto font. Markdown exports preserve supported formatting, including styles added to plain text in the app.
+
 **Use sample data only.** The account switcher simulates identity. All three profiles in your workspace are accessible to anyone using that browser profile. A 30-day HTTP-only cookie identifies the workspace. Clearing it creates a fresh workspace on your next visit. Sending a document URL to another browser does not grant access.
 
 ## Run locally
@@ -107,7 +119,7 @@ npm run check:e2e
 npm run e2e
 ```
 
-Run `npm run e2e -- create.feature word.feature import.feature markdown.feature file-types.feature` to check file handling alone. The [shared download scenario](web/e2e/features/file-types.feature) runs once per format. Maya imports and renames a file, Leo edits it, then Sofia downloads it as a viewer. Playwright checks the visible extension, filename and contents by uploading the downloaded bytes as a new document.
+Run `npm run e2e -- create.feature word.feature import.feature markdown.feature file-types.feature export.feature` to check file handling alone. The [shared download scenario](web/e2e/features/file-types.feature) runs once per format. Maya imports and renames a file, Leo edits it, then Sofia downloads it as a viewer. Playwright checks the visible extension, filename and contents by uploading the downloaded bytes as a new document.
 
 Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure traces and screenshots are available in `web/test-results/`. Each scenario gets a fresh browser context and demo workspace. Runs create test records in the target database. The default target is local. To exercise a different instance, set `E2E_URL` to its root URL.
 
@@ -117,6 +129,7 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 | [13 editing scenarios](web/e2e/features/documents.feature) | Creation, rename, refresh, eight formatting options, navigation, undo, offline retry and conflicting tabs |
 | [5 preview scenarios](web/e2e/features/previews.feature) | Formatted excerpts, mobile Markdown, literal text, blank drafts, deletion and revocation |
 | [5 file type scenarios](web/e2e/features/file-types.feature) | Icons, rename, refresh, starring, shared edits and viewer downloads |
+| [9 export scenarios](web/e2e/features/export.feature) | All source formats, original downloads, PDF text extraction and pagination, Markdown reimport, viewer access, keyboard and responsive layouts |
 | [6 import scenarios](web/e2e/features/import.feature) | UTF-8, literal markup, phone downloads, invalid type, empty, oversized and binary files |
 | [4 Word scenarios](web/e2e/features/word.feature) | Upload, drop, formatting, reopen, download, reimport, sharing, damaged and oversized files |
 | [23 Markdown scenarios](web/e2e/features/markdown.feature) | Import, all toolbar styles, autosave, collaboration, trailing spaces and marker placement, conflict recovery, download, source checks and reimport |
@@ -128,7 +141,7 @@ Run `npx playwright show-report` from `web/` to inspect the HTML report. Failure
 
 ## Continuous integration and delivery
 
-[GitHub Actions](.github/workflows/verify.yml) runs 44 HTTP integration scenarios, 14 unit tests and 88 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
+[GitHub Actions](.github/workflows/verify.yml) runs 44 HTTP integration scenarios, 14 unit tests and 97 browser scenarios. Application changes on `main` and pull requests run the checks. Release tags in the form `AjaiaDocs-vX.Y.Z` additionally publish the tested Docker image to GitHub Container Registry and start a restricted SSH deployment to AWS. The [deployment guide](deploy/README.md) covers host configuration, release steps and rollback.
 
 ## Further reading
 

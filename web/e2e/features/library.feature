@@ -20,7 +20,8 @@ Feature: Organize documents
 
   Scenario: A personal star persists and can be removed
     When I choose "Star Design team sync"
-    And I reload the workspace
+    Then "Design team sync" appears in starred shortcuts
+    When I reload the workspace
     And I choose "Starred" in navigation
     Then "Design team sync" is listed as owned by "Leo Park"
     When I use "Remove star" for "Design team sync"

@@ -6,12 +6,12 @@ import { useEffect, useRef, useState } from 'react'
 import { EditorContent, useEditor, useEditorState, type Editor as TextEditor } from '@tiptap/react'
 import StarterKit from '@tiptap/starter-kit'
 import Placeholder from '@tiptap/extension-placeholder'
-import { ArrowLeft, CloudCheck, Download, Eye, Star, UserPlus } from 'lucide-react'
+import { ArrowLeft, CloudCheck, Eye, Star, UserPlus } from 'lucide-react'
 import { api, root, type Member, type FullDoc } from './api'
 import { Profile } from './controls'
 import { Share } from './Share'
 import { downloadDocument } from './download'
-import { downloadFormat } from './fileFormat'
+import ExportMenu from './ExportMenu'
 import { markdownExtensions, parseMarkdown, serializeMarkdown } from './markdown'
 import Toolbar from './Toolbar'
 import { Autosave, type Status } from './autosave'
@@ -44,7 +44,6 @@ export default function Editor({
 }) {
   const [doc, setDoc] = useState(initial)
   const [title, setTitle] = useState(initial.title)
-  const format = downloadFormat(doc.fileType)
   const [downloading, setDownloading] = useState(false)
   const [downloadError, setDownloadError] = useState(false)
   const [sharing, share] = useState(false)
@@ -269,27 +268,21 @@ export default function Editor({
           )}
         </span>
         {editor && (
-          <button
-            type="button"
-            aria-label={format.label}
-            title={format.label}
-            disabled={downloading}
-            className="secondary download"
-            onClick={async () => {
+          <ExportMenu
+            type={doc.fileType}
+            busy={downloading}
+            download={async (target) => {
               setDownloadError(false)
               setDownloading(true)
               try {
-                await downloadDocument(doc, editor.state.doc, content.current.text)
+                await downloadDocument(doc, editor.state.doc, content.current.text, target)
               } catch {
                 setDownloadError(true)
               } finally {
                 setDownloading(false)
               }
             }}
-          >
-            <Download size={16} />
-            <span>{downloading ? '…' : '.' + format.extension}</span>
-          </button>
+          />
         )}
         {owner && (
           <button className="primary" onClick={() => share(true)}>

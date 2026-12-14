@@ -30,7 +30,9 @@ All three formats use the same PostgreSQL JSONB column, permissions and version 
 
 The API returns the stored file type with each document. A [shared mapping](../web/src/fileFormat.ts) keeps the menu, icon, preview color and download extension consistent. Renaming or sharing never changes the format. The internal value `doc` identifies older rich-text drafts, including text imports whose original extension was lost. Those records download as Markdown.
 
-The [download action](../web/src/download.ts) uses the current title and editor contents, including edits waiting for autosave. Only Word downloads load the [DOCX writer](../web/src/word.ts), which builds a fresh package in the browser. This keeps Word generation out of the initial page load and avoids a second upload.
+The [download action](../web/src/download.ts) uses the current title and editor contents, including edits waiting for autosave. The original format remains a one-click download. The [Export menu](../web/src/ExportMenu.tsx) offers PDF for every format and Markdown for Word and text. Existing Markdown documents already have the same download.
+
+The browser loads the [DOCX writer](../web/src/word.ts) or [PDF writer](../web/src/pdf.ts) only on demand. Both walk the document tree, which excludes the toolbar, names and selection highlights. PDF generation uses pdfmake with bundled Roboto fonts. This keeps the initial page smaller and avoids sending content to a conversion service. The tradeoffs are an extra chunk on first export, limited font coverage and client-side work for large files. [Playwright](../web/e2e/features/export.feature) reads the actual PDFs with an independent parser and reimports Markdown copies.
 
 ## Simulated people with enforced permissions
 

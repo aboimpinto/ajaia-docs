@@ -2,6 +2,7 @@ import type { Doc } from './api'
 import { downloadFormat } from './fileFormat'
 
 const icons = {
+  pdf: { ink: '#bc3340', paper: '#ffe0df', symbol: 'M10 17V9h4a3 3 0 0 1 0 6h-4' },
   docx: { ink: '#174997', paper: '#d5e9ff', symbol: 'M9 9l2.5 8 3-6 3 6L20 9' },
   md: {
     ink: '#7541c8',
@@ -11,8 +12,8 @@ const icons = {
   txt: { ink: '#087d72', paper: '#d5f4ed', symbol: 'M10 11V9h10v2m-5-2v8m-3 0h6' },
 }
 
-export default function FileIcon({ type, size = 34 }: { type: Doc['fileType']; size?: number }) {
-  const { extension, name } = downloadFormat(type)
+export default function FileIcon({ type, size = 34 }: { type: Doc['fileType'] | 'pdf'; size?: number }) {
+  const { extension, name } = type === 'pdf' ? { extension: type, name: 'PDF' } : downloadFormat(type)
   const { ink, paper, symbol } = icons[extension]
   return (
     <span className="file-icon" role="img" aria-label={name} title={name}>

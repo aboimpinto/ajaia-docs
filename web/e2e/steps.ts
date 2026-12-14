@@ -824,3 +824,75 @@ Then('Leo sees Maya’s marker just after {string} on the bold line', async ({ s
 Then('the next paragraph is still underlined in Leo’s tab', async ({ scenario }) => {
   await expect(body(scenario.other!).locator('u')).toHaveText('Next steps')
 })
+
+Then('{string} appears in starred shortcuts', async ({ page }, name) => {
+  const shortcuts = page.getByRole('navigation', { name: 'Starred shortcuts' })
+  await expect(shortcuts.getByRole('link', { name, exact: true })).toBeVisible()
+})
+
+When('I export a {string} copy', async ({ page, scenario }, format) => {
+  const before = await page.evaluate(() => performance.timeOrigin)
+  await button(page, 'Export as').click()
+  const [download] = await Promise.all([
+    page.waitForEvent('download'),
+    page.getByRole('menuitem', { name: format, exact: true }).click(),
+  ])
+  const bytes = await readFile(await download.path())
+  scenario.download = {
+    name: download.suggestedFilename(),
+    bytes,
+    text: format === 'Markdown' ? bytes.toString('utf8') : '',
+  }
+  expect(await page.evaluate(() => performance.timeOrigin)).toBe(before)
+})
+async function pdfText(scenario: Scenario) {
+  const { bytes, name } = scenario.download!
+  expect(name).toMatch(/\.pdf$/)
+  expect(bytes.subarray(0, 5).toString()).toBe('%PDF-')
+  const { extractText } = await import('unpdf')
+  return extractText(new Uint8Array(bytes), { mergePages: false })
+}
+Then('the PDF contains {string} and {string}', async ({ scenario }, first, second) => {
+  const { text } = await pdfText(scenario)
+  expect(text.join(' ')).toContain(first)
+  expect(text.join(' ')).toContain(second)
+})
+Then('the export menu offers only PDF', async ({ page }) => {
+  const menu = page.getByRole('menu', { name: 'Export as' })
+  await expect(menu.getByRole('menuitem')).toHaveCount(1)
+  await expect(menu.getByRole('menuitem', { name: 'PDF' })).toBeVisible()
+})
+When('I close the export menu with Escape', async ({ page }) => {
+  await page.keyboard.press('Escape')
+  await expect(button(page, 'Export as')).toBeFocused()
+})
+When('I import a long text document', async ({ page }) => {
+  const lines = Array.from({ length: 120 }, (_, n) => 'Travel notes for day ' + (n + 1))
+  await button(page, 'Import').click()
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({
+    name: 'Itinerary.txt',
+    mimeType: 'text/plain',
+    buffer: Buffer.from(['First stop', ...lines, 'Last stop'].join('\n')),
+  })
+  await button(page, 'Import document').click()
+  await expect(body(page)).toContainText('Last stop')
+})
+Then('the PDF spans several pages from {string} to {string}', async ({ scenario }, start, end) => {
+  const { text, totalPages } = await pdfText(scenario)
+  expect(totalPages).toBeGreaterThan(1)
+  expect(text[0]).toContain(start)
+  expect(text.at(-1)).toContain(end)
+})
+Then('the PDF excludes editor controls and presence labels', async ({ scenario }) => {
+  const { text } = await pdfText(scenario)
+  expect(text.join(' ')).not.toMatch(/Who’s here|Maya Chen|Leo Park is here|Saved|Export as|Share/)
+})
+
+When('I use a tablet-sized screen', async ({ page }) =>
+  page.setViewportSize({ width: 768, height: 960 }),
+)
+Then('the document name is visible in the header', async ({ page }) => {
+  const name = page.getByRole('banner').getByRole('button', { name: 'Product launch brief' })
+  await expect(name).toBeVisible()
+  expect((await name.boundingBox())!.width).toBeGreaterThan(75)
+})

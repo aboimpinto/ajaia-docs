@@ -37,7 +37,8 @@ Feature: Preserve the file type when a document is edited and shared
     And I give "Sofia Reyes" viewer access
     And I return to the library
     And I choose "Star Travel plans"
-    And I reload the workspace
+    Then "Travel plans" appears in starred shortcuts
+    When I reload the workspace
     Then "Travel plans" has the "<type>" icon in the list and recent cards
     And "Travel plans" has the "<type>" icon in starred shortcuts
     When I switch to "Leo Park"

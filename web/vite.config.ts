@@ -4,8 +4,8 @@ import { defineConfig } from 'vite'
 
 export default defineConfig({
   plugins: [react(), tailwindcss()],
-  // Avoid a development-server reload on the first lazy Word download.
-  optimizeDeps: { include: ['docx'] },
+  // Avoid a development-server reload on the first Word or PDF download.
+  optimizeDeps: { include: ['docx', 'pdfmake/build/pdfmake', 'pdfmake/build/vfs_fonts'] },
   server: {
     host: '127.0.0.1',
     port: 5173,
