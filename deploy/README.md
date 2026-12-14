@@ -37,4 +37,4 @@ curl -fsS https://ajaia.aboimpinto.cloud-ip.cc/api/health
 curl -fsS https://ajaia.aboimpinto.cloud-ip.cc/
 ```
 
-Inspect the release job, then open a saved document and verify its sharing settings. On the server, inspect `sudo docker logs --tail 100 ajaia-docs`. To revert the application, run `sudo /opt/ajaia-docs/run.sh AjaiaDocs-v1.0.5` with a known-good, locally retained tag compatible with the current schema. An unrelated container or occupied port must be left alone.
+Inspect the release job, then open a saved document and verify its sharing settings. On the server, inspect `sudo docker logs --tail 100 ajaia-docs`. To revert the application, check the locally retained tags with `sudo docker image ls ajaia-docs`. Choose a known-good release compatible with the current schema and stored file formats. For example, to roll back from 1.0.15 to 1.0.14 if that image is available, run `sudo /opt/ajaia-docs/run.sh AjaiaDocs-v1.0.14`. An unrelated container or occupied port must be left alone.

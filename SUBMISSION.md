@@ -7,13 +7,23 @@
 | --- | --- |
 | Live application | [ajaia.aboimpinto.cloud-ip.cc](https://ajaia.aboimpinto.cloud-ip.cc/) |
 | Public source repository | [github.com/aboimpinto/ajaia-docs](https://github.com/aboimpinto/ajaia-docs) |
-| Walkthrough | [Watch the 4 min 26 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
+| Walkthrough | [Watch the 4 min 46 sec recording](https://ajaia.aboimpinto.cloud-ip.cc/walkthrough.mp4) |
+| Walkthrough chapters | [Flow and roles](docs/WALKTHROUGH.md) from 00:00 · Implementation at 03:23 · Scope at 03:43 · Testing at 04:03 · AI workflow at 04:23 |
 | Local setup | [README.md](README.md) |
 | Browser tests | [97 Playwright Gherkin scenarios](web/e2e/features) |
 | API integration tests | [44 Reqnroll Gherkin scenarios](Tests/Features) |
 | CI/CD | [Release process](deploy/README.md) · [Successful AWS release](https://github.com/aboimpinto/ajaia-docs/actions/runs/49301641989) |
 
 **Release AjaiaDocs-v1.0.15** passed 97 Playwright scenarios, 44 API scenarios and 14 unit tests. All 97 browser scenarios also passed against the public AWS site. The video combines a Chromium recording of the Docker build, an example download, closing slides and synthetic narration.
+
+### What the tests verify
+
+| Requirement | Evidence |
+| --- | --- |
+| Edit, save and reopen | [Browser scenarios](web/e2e/features/documents.feature) verify renaming, bold, italic, underline, headings, both list types and recovery after a failed save. |
+| Import and validate files | [Plain text](web/e2e/features/import.feature), [Markdown](web/e2e/features/markdown.feature) and [Word](web/e2e/features/word.feature) scenarios exercise the import dialog, editing and downloads. [API scenarios](Tests/Features/Import.feature) check invalid uploads. |
+| Share and revoke access | [Browser scenarios](web/e2e/features/sharing.feature) check the owned and shared lists. [API scenarios](Tests/Features/Sharing.feature) check permissions even when a caller knows the document ID. |
+| Keep saved work safe | [Database integration scenarios](Tests/Features/Editing.feature) reopen formatted text, reject invalid input and check simultaneous writes to the same version. |
 
 ### Create a document
 

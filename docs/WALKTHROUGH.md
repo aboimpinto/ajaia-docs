@@ -48,10 +48,14 @@ Saved changes appear when the other tab has no unsaved work. The app keeps confl
 
 The React client uses Tiptap for editing. An ASP.NET Core service stores structured document content, ownership, and access grants in Postgres. A single Docker image serves both the client and the API. Nginx handles HTTPS on the AWS host.
 
-## 03:43 · Testing and delivery
+## 03:43 · Scope and next steps
+
+I prioritized keeping both drafts safe when people edit at the same time. Automatic merging would need more testing, so writers can save a separate copy. I also used demo profiles to make sharing easy to try. With another few hours, I’d add offline draft recovery and a way to compare changes.
+
+## 04:03 · Testing and delivery
 
 The Gherkin scenarios run at two levels. The integration tests send requests through the real server code. Playwright drives the browser against the packaged application. On a release tag, GitHub Actions runs those checks, publishes the tested image, and deploys it to AWS.
 
-## 04:03 · AI workflow
+## 04:23 · AI workflow
 
 OpenAI Codex helped build the editor, write tests, and investigate failures. One useful discovery came from the browser tests. Fast typing after a title change could lose the first input. Moving focus immediately and checking it before typing fixed the problem. The source, setup instructions, and tradeoffs are in the public repository.
