@@ -19,7 +19,20 @@ Feature: Import plain text from a file
 
     Examples:
       | file               | reason        |
-      | a Word document    | .txt          |
+      | a legacy Word file | .docx         |
       | an empty file      | non-empty     |
       | an oversized file  | 100 KB        |
       | a binary text file | binary data   |
+
+  Scenario: Renamed text files download as plain UTF-8 text with the latest edits
+    When I upload a valid text file named "Notes.TXT"
+    And I rename it to "Journal.txt"
+    And I add a line to the imported text
+    And I download the plain text file
+    Then the download is named "Journal.txt"
+    And the plain text download preserves the lines without formatting codes
+    When I refresh after saving
+    And I use a phone-sized screen
+    And I download the plain text file
+    Then the page fits the viewport
+    And the plain text download preserves the lines without formatting codes

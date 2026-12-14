@@ -22,6 +22,7 @@
     "@tiptap/pm": "^3.35.2",
     "@tiptap/react": "^3.35.2",
     "@tiptap/starter-kit": "^3.35.2",
+    "docx": "^9.16.2",
     "lucide-react": "^1.91.0",
     "markdown-it": "^15.0.3",
     "prosemirror-markdown": "^1.14.1",

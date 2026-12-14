@@ -1,6 +1,7 @@
 import type { Doc } from './api'
 
 const formats = {
+  docx: { label: 'Word document', ink: '#174997', paper: '#d5e9ff', symbol: 'M9 9l2.5 8 3-6 3 6L20 9' },
   doc: { label: 'Document', ink: '#295be4', paper: '#dce8ff', symbol: 'M10 9h9m-9 4h13m-13 4h10' },
   md: {
     label: 'Markdown',
@@ -31,7 +32,7 @@ export default function FileIcon({ type, size = 34 }: { type: Doc['fileType']; s
           x="17"
           y="30.5"
           fill="#fff"
-          fontSize="10.2"
+          fontSize={type === 'docx' ? 8.6 : 10.2}
           fontWeight="780"
           letterSpacing=".1"
           textAnchor="middle"

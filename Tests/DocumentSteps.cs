@@ -1,3 +1,4 @@
+using System.IO.Compression;
 using System.Net;
 using System.Net.Http.Json;
 using System.Text;
@@ -244,16 +245,73 @@ public sealed class DocumentSteps : IDisposable
     }
 
     [When(@"^Maya uploads a file with (.*)$")]
-    public Task BadFile(string problem) => Upload(problem == "a .docx extension" ? "A.docx" : "A.txt", problem switch
+    public Task BadFile(string problem) => Upload(problem == "a .doc extension" ? "A.doc" : "A.txt", problem switch
     {
         "no content" => [],
         "invalid UTF-8" => [255, 255],
         "embedded null bytes" => [65, 0, 66],
         "over 100 KB" => Encoding.UTF8.GetBytes(new string('a', 102401)),
         "over 4000 lines" => Encoding.UTF8.GetBytes("a" + new string('\n', 4000)),
-        "a .docx extension" => [65],
+        "a .doc extension" => [65],
         _ => throw new ArgumentException(problem)
     });
+
+    static byte[] WordFile(Action<ZipArchive> update)
+    {
+        using var bytes = new MemoryStream();
+        bytes.Write(File.ReadAllBytes(Path.Combine(AppContext.BaseDirectory, "Trip briefing.docx")));
+        using (var zip = new ZipArchive(bytes, ZipArchiveMode.Update, leaveOpen: true)) update(zip);
+        return bytes.ToArray();
+    }
+
+    [When("Maya uploads the Word briefing with extra media")]
+    public async Task ImportWord()
+    {
+        var file = WordFile(zip =>
+        {
+            using var media = zip.CreateEntry("word/media/sample.bin", CompressionLevel.NoCompression).Open();
+            media.Write(new byte[1_200_000]);
+        });
+        Assert.True(file.Length > 1024 * 1024);
+        await Upload("Briefing.DOCX", file);
+        Assert.Equal(HttpStatusCode.Created, response.StatusCode);
+        path = response.Headers.Location!.ToString();
+    }
+
+    [Then("the briefing contains editable headings, text and lists")]
+    public void CheckWord()
+    {
+        var tree = document.GetProperty("content");
+        Assert.Equal("doc", tree.GetProperty("type").GetString());
+        var types = tree.GetProperty("content").EnumerateArray().Select(x => x.GetProperty("type").GetString());
+        Assert.Contains("heading", types);
+        Assert.Contains("bulletList", types);
+        Assert.Contains("orderedList", types);
+        Assert.Equal("Lake walk in Zürich", Paragraph(0).GetProperty("text").GetString());
+    }
+
+    [When(@"^Maya uploads a Word document with (.*)$")]
+    public Task BadWord(string problem)
+    {
+        if (problem == "over 5 MB") return Upload("Plan.docx", new byte[5 * 1024 * 1024 + 1]);
+        return Upload("Plan.docx", WordFile(zip =>
+        {
+            zip.GetEntry("word/document.xml")!.Delete();
+            if (problem == "missing document body") return;
+            using var writer = new StreamWriter(zip.CreateEntry("word/document.xml").Open());
+            writer.Write("""<w:document xmlns:w="http://schemas.openxmlformats.org/wordprocessingml/2006/main"><w:body>""");
+            writer.Write(problem switch
+            {
+                "malformed XML" => "<w:p>",
+                "no editable text" => "<w:p/>",
+                "over 100000 characters" => $"<w:p><w:r><w:t>{new string('x', 100001)}</w:t></w:r></w:p>",
+                "over 4000 paragraphs" => string.Concat(Enumerable.Repeat("<w:p/>", 4001)),
+                "oversized document XML" => new string(' ', 4_000_001),
+                _ => throw new ArgumentException(problem)
+            });
+            writer.Write("</w:body></w:document>");
+        }));
+    }
 
     static readonly string LongText = new string('a', 639) + "🚂 end of the document";
 

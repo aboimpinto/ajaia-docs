@@ -7,7 +7,7 @@ export type Doc = {
   title: string
   updatedAt: string
   version: number
-  fileType: 'md' | 'txt' | 'doc'
+  fileType: 'md' | 'txt' | 'doc' | 'docx'
   preview?: JSONContent | null
   ownerId: number
   starred: boolean

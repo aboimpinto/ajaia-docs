@@ -1,5 +1,6 @@
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.AspNetCore.Http.Features;
 
 namespace Ajaia;
 
@@ -12,13 +13,36 @@ static class Routes
     const string Cookie = "ajaia-demo";
     static async Task<IResult> Import(HttpContext http, DocsDb db)
     {
-        if (!http.Request.HasFormContentType) return Error("Choose a UTF-8 .txt or .md file.");
-        var form = await http.Request.ReadFormAsync();
+        const string choose = "Choose one .txt, .md or .docx file.";
+        if (!http.Request.HasFormContentType) return Error(choose);
+        // Leave the smaller global request limit in place for ordinary saves.
+        var limit = http.Features.Get<IHttpMaxRequestBodySizeFeature>();
+        if (limit is { IsReadOnly: false }) limit.MaxRequestBodySize = 6 * 1024 * 1024;
+        IFormCollection form;
+        try { form = await http.Request.ReadFormAsync(); }
+        catch (InvalidDataException) { return Error(choose); }
         var file = form.Files.GetFile("file");
         var extension = Path.GetExtension(file?.FileName)?.ToLowerInvariant();
-        if (file == null || form.Files.Count != 1 || extension is not (".txt" or ".md"))
-            return Error("Choose a single UTF-8 .txt or .md file.");
-        if (file.Length is 0 or > 102400) return Error("Choose a non-empty file up to 100 KB.");
+        if (file == null || form.Files.Count != 1 || extension is not (".txt" or ".md" or ".docx"))
+            return Error(choose);
+        if (file.Length == 0) return Error("Choose a non-empty file.");
+        var title = Path.GetFileNameWithoutExtension(file.FileName);
+        if (extension == ".docx")
+        {
+            if (file.Length > 5 * 1024 * 1024) return Error("Choose a Word file up to 5 MB.");
+            using var input = new MemoryStream();
+            await file.CopyToAsync(input);
+            input.Position = 0;
+            JsonElement body;
+            try { body = WordImport.Read(input); }
+            catch (WordImport.ImportException e) { return Error(e.Message); }
+            catch (Exception e) when (e is InvalidDataException or IOException or System.Xml.XmlException)
+            {
+                return Error("Cannot read this .docx file. Save an unencrypted Word document and try again.");
+            }
+            return await Create(http, db, new Draft(title, body, FileType: "docx"));
+        }
+        if (file.Length > 102400) return Error("Choose a text or Markdown file up to 100 KB.");
         using var buffer = new MemoryStream();
         await file.CopyToAsync(buffer);
         string text;
@@ -28,7 +52,6 @@ static class Routes
             return Error("This file appears empty or contains binary data.");
         var lines = text.ReplaceLineEndings("\n").Split('\n');
         if (lines.Length > 4000) return Error("Choose a file with at most 4,000 lines.");
-        var title = Path.GetFileNameWithoutExtension(file.FileName);
         if (extension == ".md")
         {
             var markdown = JsonSerializer.SerializeToElement(new { type = "markdown", text });
@@ -163,7 +186,12 @@ static class Routes
             OwnerId = actor.User,
             WorkspaceId = actor.Workspace,
             Cover = count % 6,
-            FileType = IsMarkdown(draft.Content) ? "md" : draft.FileType == "txt" ? "txt" : "doc",
+            FileType = draft.FileType switch
+            {
+                _ when IsMarkdown(draft.Content) => "md",
+                "txt" or "docx" => draft.FileType,
+                _ => "doc"
+            },
             Title = draft.Title!.Trim(),
             Content = draft.Content.GetRawText()
         };

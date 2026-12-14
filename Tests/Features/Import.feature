@@ -17,7 +17,7 @@ Feature: Turn a text file into a document
 
     Examples:
       | problem             |
-      | a .docx extension   |
+      | a .doc extension    |
       | no content          |
       | invalid UTF-8       |
       | embedded null bytes |

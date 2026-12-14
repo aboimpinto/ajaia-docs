@@ -204,6 +204,9 @@ nav :where(a, button):hover {
   overflow: hidden;
   user-select: none;
 }
+.preview-docx {
+  background: #e2eef9;
+}
 .preview-md {
   background: #f1ecfb;
 }
@@ -430,10 +433,16 @@ nav :where(a, button):hover {
   flex-direction: column;
   align-items: center;
   gap: 8px;
-  padding: 27px;
+  padding: 22px;
   color: #244ecf;
   font-weight: 550;
   overflow-wrap: anywhere;
+}
+.word-hint {
+  font-size: 13px;
+  line-height: 1.5;
+  color: var(--muted);
+  margin-top: 12px;
 }
 .dropzone small {
   color: var(--muted);

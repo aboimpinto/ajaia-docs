@@ -7,7 +7,8 @@ import { ArrowLeft, CloudCheck, Download, Eye, Star, UserPlus } from 'lucide-rea
 import { api, root, type Member, type FullDoc } from './api'
 import { Profile } from './controls'
 import { Share } from './Share'
-import { downloadMarkdown, markdownExtensions, parseMarkdown, serializeMarkdown } from './markdown'
+import { downloadDocument, downloadFormat } from './download'
+import { markdownExtensions, parseMarkdown, serializeMarkdown } from './markdown'
 import Toolbar from './Toolbar'
 import { Autosave, type Status } from './autosave'
 
@@ -38,6 +39,9 @@ export default function Editor({
 }) {
   const [doc, setDoc] = useState(initial)
   const [title, setTitle] = useState(initial.title)
+  const format = downloadFormat(doc.fileType)
+  const [downloading, setDownloading] = useState(false)
+  const [downloadError, setDownloadError] = useState(false)
   const [sharing, share] = useState(false)
   const [status, setStatus] = useState<Status>('Saved')
   const [problem, showProblem] = useState('')
@@ -197,18 +201,24 @@ export default function Editor({
         {editor && (
           <button
             type="button"
-            aria-label="Download Markdown"
-            title="Download Markdown"
+            aria-label={format.label}
+            title={format.label}
+            disabled={downloading}
             className="secondary download"
-            onClick={() =>
-              downloadMarkdown(
-                doc.title,
-                markdown ? (content.current.text ?? '') : serializeMarkdown(editor.state.doc),
-              )
-            }
+            onClick={async () => {
+              setDownloadError(false)
+              setDownloading(true)
+              try {
+                await downloadDocument(doc, editor.state.doc, content.current.text)
+              } catch {
+                setDownloadError(true)
+              } finally {
+                setDownloading(false)
+              }
+            }}
           >
             <Download size={16} />
-            <span>.md</span>
+            <span>{downloading ? '…' : '.' + format.extension}</span>
           </button>
         )}
         {owner && (
@@ -226,6 +236,12 @@ export default function Editor({
         />
       </header>
       {editable && editor && <Toolbar editor={editor} markdown={markdown} />}
+      {downloadError && (
+        <div className="problem" role="alert">
+          Could not prepare the download. Check your connection and try again.
+          <button onClick={() => setDownloadError(false)}>Dismiss</button>
+        </div>
+      )}
       {problem && (
         <div className="problem" role="alert">
           {problem}

@@ -21,6 +21,7 @@
   </ItemGroup>
 
   <ItemGroup>
+    <None Include="../docs/Trip briefing.docx" Link="Trip briefing.docx" CopyToOutputDirectory="PreserveNewest" />
     <ProjectReference Include="..\Api\Api.csproj" />
   </ItemGroup>
 

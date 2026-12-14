@@ -1,14 +1,17 @@
-Feature: Identify a document by its file icon
+Feature: Preserve the file type when a document is edited and shared
   Background:
     Given Maya opens her workspace
 
   Scenario: A title ending in .md does not convert a native document
     When I create "Readme.md" with the text "Ordinary text"
     Then the editor shows the "Document" icon
+    When I download the Markdown file
+    Then the download is named "Readme.md"
+    And the Markdown source is exactly "Ordinary text"
     When I return to the library
     Then "Readme.md" has the "Document" icon in the list and recent cards
 
-  Scenario Outline: File icons follow an imported document through edits and sharing
+  Scenario Outline: The file icon and download type follow an import through renaming and sharing
     When I choose "Import"
     And I select the file "<file>"
     Then the file picker shows the "<type>" icon
@@ -19,6 +22,7 @@ Feature: Identify a document by its file icon
     And I refresh after saving
     Then the editor shows the "<type>" icon
     When I give "Leo Park" editor access
+    And I give "Sofia Reyes" viewer access
     And I return to the library
     And I choose "Star Travel plans"
     And I reload the workspace
@@ -29,8 +33,19 @@ Feature: Identify a document by its file icon
     Then "Travel plans" has the "<type>" icon in the document list
     When I open "Travel plans" from the list
     Then the editor shows the "<type>" icon
+    And the body contains "Next weekend"
+    When I replace the text with "Leo booked the train"
+    And I switch to "Sofia Reyes"
+    And I open "Travel plans" from the list
+    Then the title and body are read only
+    When I download the <format> file
+    Then the download is named "Travel plans.<extension>"
+    When I reimport the downloaded file
+    Then the editor shows the "<type>" icon
+    And the body contains "Leo booked the train"
 
     Examples:
-      | file       | type       |
-      | Notes.MD   | Markdown   |
-      | Notes.TXT  | Plain text |
+      | file       | type          | format     | extension |
+      | Notes.MD   | Markdown      | Markdown   | md        |
+      | Notes.TXT  | Plain text    | plain text | txt       |
+      | Notes.DOCX | Word document | Word       | docx      |

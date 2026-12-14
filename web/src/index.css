@@ -508,9 +508,11 @@ footer {
     height: 34px;
     min-width: 32px;
     border: none;
+    gap: 3px;
+    flex-shrink: 0;
   }
   .download span {
-    display: none;
+    font-size: 11px;
   }
   .editor-top .primary {
     height: 36px;

@@ -8,13 +8,17 @@ React and Tiptap run in the browser. Vite builds the client into static assets s
 
 The list fetches metadata and access grants. The same permission-filtered query selects the three newest readable documents for previews. Only these three bodies are loaded for [excerpt generation](../Api/DocumentPreview.cs). Each excerpt is capped at 640 UTF-16 code units and 64 nodes. There is no thumbnail cache to invalidate after a save or access change. The client draws static text and formatting, with no active links, remote images or nested editors.
 
-Opening a document loads its content from PostgreSQL JSONB. A new draft or plain-text import stores a Tiptap tree. The API validates the node types, nesting and marks. Each line of a text file becomes a paragraph with literal markup.
+Opening a document loads its content from PostgreSQL JSONB. New drafts, Word imports and plain-text imports store Tiptap trees. The API validates the node types, nesting and marks. Each line of a text file becomes a paragraph with literal markup.
 
 A Markdown import stores its UTF-8 source in a JSON object with `type` set to `markdown` and a `text` field. The API validates this shape and blocks format changes during saves. Both formats use the same permissions, version checks and storage column. The original upload is never served as a file.
 
 The API includes a small file type field in both metadata and detail responses. The list can display the correct icon without downloading document bodies or guessing from titles. An additive migration identifies earlier Markdown records from their JSON. Legacy plain-text imports have the same stored structure as native documents, so they retain the DOC icon.
 
 The [Markdown adapter](../web/src/markdown.ts) maps CommonMark tokens to Tiptap nodes on open. It serializes edited content back to Markdown for autosave and export. Renames reuse the existing source. Disabling raw HTML and showing image labels keeps the editor from rendering embedded HTML or fetching third-party images. The tradeoff is normalized Markdown after editing. Underline uses a narrowly recognized `<u>` tag.
+
+The [Word importer](../Api/WordImport.cs) reads only the package type, main document, styles and numbering XML. The upload has a 5 MB cap. Each part has its own decompression limit and the parser disables external resolution and DTDs. The importer maps headings, simple lists and inline marks to editor nodes. Flattening tables and omitting images keeps the editing model small. The original Word package is discarded.
+
+The [download action](../web/src/download.ts) uses stored file type and the current editor state, including edits still waiting for autosave. Text downloads extract plain text. Markdown downloads use the current source. Only Word downloads load the [DOCX writer](../web/src/word.ts), which builds a new editable package in the browser. This keeps Word generation out of the initial page load and avoids a second upload.
 
 ### Simulated people with enforced permissions
 

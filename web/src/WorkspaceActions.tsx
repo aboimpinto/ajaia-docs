@@ -5,6 +5,12 @@ import * as Menu from '@radix-ui/react-dropdown-menu'
 import { Modal } from './controls'
 import { api, root, type Doc } from './api'
 
+function importType(file: File) {
+  if (/\.docx$/i.test(file.name)) return 'docx'
+  if (/\.md$/i.test(file.name)) return 'md'
+  if (/\.txt$/i.test(file.name)) return 'txt'
+}
+
 export function ImportDialog({ close }: { close: () => void }) {
   const input = useRef<HTMLInputElement>(null)
   const [file, setFile] = useState<File>()
@@ -12,12 +18,17 @@ export function ImportDialog({ close }: { close: () => void }) {
   const [busy, setBusy] = useState(false)
   const [hover, setHover] = useState(false)
 
+  const type = file && importType(file)
+
   function choose(file?: File) {
     if (!file) return
     setFile(undefined)
-    if (!/\.(txt|md)$/i.test(file.name))
-      return fail('Choose a plain text (.txt) or Markdown (.md) file.')
-    if (file.size > 102400 || !file.size) return fail('Choose a non-empty file up to 100 KB.')
+    const kind = importType(file)
+    if (!kind) return fail('Choose a .txt, .md or .docx file.')
+    if (!file.size) return fail('Choose a non-empty file.')
+    if (kind === 'docx' && file.size > 5 * 1024 * 1024) return fail('Choose a Word file up to 5 MB.')
+    if (kind !== 'docx' && file.size > 102400)
+      return fail('Choose a text or Markdown file up to 100 KB.')
     fail('')
     setFile(file)
   }
@@ -40,17 +51,17 @@ export function ImportDialog({ close }: { close: () => void }) {
   return (
     <Modal
       title="Import a document"
-      description="Import plain text or Markdown as an editable document."
+      description="Import Word, Markdown or plain text for editing."
       close={() => {
         if (!busy) close()
       }}
     >
       <input
         type="file"
-        accept=".txt,.md,text/plain,text/markdown"
+        accept=".txt,.md,.docx,text/plain,text/markdown,application/vnd.openxmlformats-officedocument.wordprocessingml.document"
         hidden
         ref={input}
-        aria-label="Text file"
+        aria-label="Import file"
         onChange={(e) => {
           choose(e.target.files?.[0])
           e.target.value = ''
@@ -71,14 +82,20 @@ export function ImportDialog({ close }: { close: () => void }) {
           choose(e.dataTransfer.files[0])
         }}
       >
-        {file ? (
-          <FileIcon type={/\.md$/i.test(file.name) ? 'md' : 'txt'} size={42} />
-        ) : (
-          <UploadCloud size={28} />
-        )}
+        {type ? <FileIcon type={type} size={42} /> : <UploadCloud size={28} />}
         {file ? file.name : 'Drop a file here or browse'}
-        <small>.txt or .md · UTF-8 · 100 KB max · 4,000 lines</small>
+        <small>
+          Word (.docx) · Up to 5 MB
+          <br />
+          UTF-8 .txt or .md · 100 KB max · 4,000 lines
+        </small>
       </button>
+      {type === 'docx' && !error && (
+        <p className="word-hint">
+          Word imports keep text and basic formatting. Tables become paragraphs. Images and page layouts
+          are skipped.
+        </p>
+      )}
       {error && <p role="alert">{error}</p>}
       <div className="actions">
         <button className="secondary" disabled={busy} onClick={close}>

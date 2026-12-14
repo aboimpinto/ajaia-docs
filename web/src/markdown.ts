@@ -108,13 +108,3 @@ export function parseMarkdown(text: string) {
 export function serializeMarkdown(doc: ProseMirrorNode) {
   return serializer.serialize(doc, { tightLists: true })
 }
-
-export function downloadMarkdown(title: string, source: string) {
-  const file = new Blob([source], { type: 'text/markdown;charset=utf-8' })
-  const link = document.createElement('a')
-  link.href = URL.createObjectURL(file)
-  link.download =
-    (title.trim() || 'Untitled document').replace(/[\\/:*?"<>|]/g, '_').replace(/\.md$/i, '') + '.md'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(link.href), 1000)
-}

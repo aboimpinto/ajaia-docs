@@ -6,7 +6,7 @@ type Scenario = {
   bookmark: string
   count: number
   other?: Page
-  download?: { name: string; text: string }
+  download?: { name: string; text: string; bytes: Buffer }
 }
 export const test = base.extend<{ scenario: Scenario }>({
   scenario: async ({ page }, provide) => provide({ bookmark: page.url(), count: 0 }),
@@ -146,7 +146,7 @@ Then('an independent browser cannot open the bookmark', async ({ browser, scenar
 
 When('I upload a valid text file named {string}', async ({ page }, name) => {
   await page
-    .getByLabel('Text file', { exact: true })
+    .getByLabel('Import file', { exact: true })
     .setInputFiles({ name, mimeType: 'text/plain', buffer: Buffer.from('Olá\r\n<b>Lunch</b>') })
   await button(page, 'Import document').click()
 })
@@ -156,14 +156,16 @@ Then('the file appears as two paragraphs with literal markup', async ({ page }) 
 })
 When(/^I attempt to upload (.+)$/, async ({ page }, kind: string) => {
   const files: Record<string, [string, Buffer]> = {
-    'a Word document': ['Wrong.docx', Buffer.from('Wrong type')],
+    'a legacy Word file': ['Legacy.doc', Buffer.from('Wrong type')],
+    'a damaged Word document': ['Wrong.docx', Buffer.from('Wrong type')],
+    'an oversized Word file': ['Huge.docx', Buffer.alloc(5 * 1024 * 1024 + 1)],
     'an empty file': ['Empty.txt', Buffer.alloc(0)],
     'an oversized file': ['Big.txt', Buffer.alloc(102401, 65)],
     'a binary text file': ['Binary.txt', Buffer.from([65, 0, 66])],
   }
   const [name, buffer] = files[kind]
   await page
-    .getByLabel('Text file', { exact: true })
+    .getByLabel('Import file', { exact: true })
     .setInputFiles({ name, mimeType: 'application/octet-stream', buffer })
   if (await button(page, 'Import document').isEnabled()) await button(page, 'Import document').click()
 })
@@ -243,7 +245,7 @@ Then('the search field has focus', async ({ page }) =>
 async function importMarkdown(page: Page, name: string, text: string) {
   await button(page, 'Import').click()
   await page
-    .getByLabel('Text file', { exact: true })
+    .getByLabel('Import file', { exact: true })
     .setInputFiles({ name, mimeType: 'text/markdown', buffer: Buffer.from(text) })
   await expect(button(page, 'Import document')).toBeEnabled()
   await button(page, 'Import document').click()
@@ -290,12 +292,24 @@ When('I edit the meeting point to {string}', async ({ page }, text) => {
   await page.keyboard.insertText(text)
   await saved(page)
 })
-When('I download the Markdown file', async ({ page, scenario }) => {
-  const [file] = await Promise.all([
-    page.waitForEvent('download'),
-    button(page, 'Download Markdown').click(),
-  ])
-  scenario.download = { name: file.suggestedFilename(), text: await readFile(await file.path(), 'utf8') }
+When(/^I download the (Markdown|Word|plain text) file$/, async ({ page, scenario }, kind: string) => {
+  const [label, extension] =
+    kind === 'Word'
+      ? ['Word document', '.docx']
+      : kind === 'plain text'
+        ? ['plain text', '.txt']
+        : ['Markdown', '.md']
+  const action = button(page, 'Download ' + label)
+  await expect(action).toHaveText(extension)
+  await expect(action.locator('span')).toBeVisible()
+  const [file] = await Promise.all([page.waitForEvent('download'), action.click()])
+  const bytes = await readFile(await file.path())
+  scenario.download = {
+    name: file.suggestedFilename(),
+    text: kind === 'Word' ? '' : bytes.toString('utf8'),
+    bytes,
+  }
+  expect(scenario.download.name.endsWith(extension)).toBe(true)
 })
 Then('the download is named {string}', async ({ scenario }, name) =>
   expect(scenario.download?.name).toBe(name),
@@ -330,16 +344,17 @@ const fileIcon = async (container: Locator, type: string) => {
   await expect(icon).toBeVisible()
   const label = new Map([
     ['Document', 'DOC'],
+    ['Word document', 'DOCX'],
     ['Markdown', 'MD'],
     ['Plain text', 'TXT'],
   ])
   await expect(icon.locator('svg text')).toHaveText(label.get(type)!)
 }
 When('I select the file {string}', async ({ page }, name) => {
-  await page.getByLabel('Text file', { exact: true }).setInputFiles({
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({
     name,
-    mimeType: 'text/plain',
-    buffer: Buffer.from('Meeting notes'),
+    mimeType: name.endsWith('.DOCX') ? wordMime : 'text/plain',
+    buffer: name.endsWith('.DOCX') ? await readFile(wordSample) : Buffer.from('Meeting notes'),
   })
 })
 Then('the file picker shows the {string} icon', async ({ page }, type) =>
@@ -381,4 +396,73 @@ Then('the preview of {string} has a heading and a formatted list', async ({ page
 Then('the recent cards do not contain {string}', async ({ page }, text) => {
   await expect(page.locator('.cards')).toBeVisible()
   await expect(page.locator('.cards')).not.toContainText(text)
+})
+
+const wordSample = '../docs/Trip briefing.docx'
+const wordMime = 'application/vnd.openxmlformats-officedocument.wordprocessingml.document'
+When('I select the Word briefing as {string}', async ({ page }, name) => {
+  const file = page.getByLabel('Import file', { exact: true })
+  await file.setInputFiles({ name, mimeType: wordMime, buffer: await readFile(wordSample) })
+  await expect(button(page, 'Import document')).toBeEnabled()
+  await expect(file).toHaveAttribute('accept', /\.docx/)
+})
+When('I drop the Word briefing as {string}', async ({ page }, name) => {
+  const dataTransfer = await page.evaluateHandle(
+    ({ name, type, bytes }) => {
+      const data = new DataTransfer()
+      data.items.add(new File([new Uint8Array(bytes)], name, { type }))
+      return data
+    },
+    { name, type: wordMime, bytes: [...(await readFile(wordSample))] },
+  )
+  await page.locator('.dropzone').dispatchEvent('drop', { dataTransfer })
+  await dataTransfer.dispose()
+})
+Then('the Word briefing has its headings, emphasis and lists', async ({ page }) => {
+  const editor = body(page)
+  await expect(editor).toBeEditable()
+  await expect(editor.locator('h1')).toHaveText('Lake walk in Zürich')
+  await expect(editor.locator('h2')).toHaveText(['What to bring', 'Before we leave', 'Meeting point'])
+  await expect(editor.locator('strong').first()).toHaveText('main station')
+  await expect(editor.locator('em')).toHaveText('Saturday morning')
+  await expect(editor.locator('u')).toHaveText('by Friday')
+  await expect(editor.locator('ul li')).toHaveCount(2)
+  await expect(editor.locator('ol li')).toHaveCount(2)
+})
+When('I change the platform and make it bold', async ({ page }) => {
+  await body(page).getByText('Platform seven', { exact: true }).click()
+  await page.keyboard.press('Home')
+  await page.keyboard.press('Shift+End')
+  await page.keyboard.insertText('Platform eight')
+  await page.keyboard.press('Shift+Home')
+  await button(page, 'Bold').click()
+  await saved(page)
+})
+Then('the new platform is saved in bold', async ({ page }) => {
+  await expect(body(page).locator('strong').last()).toHaveText('Platform eight')
+})
+When('I reimport the downloaded file', async ({ page, scenario }) => {
+  const { name, bytes } = scenario.download!
+  const mimeType = name.endsWith('.docx')
+    ? wordMime
+    : name.endsWith('.md')
+      ? 'text/markdown'
+      : 'text/plain'
+  if (mimeType === wordMime) expect(bytes.subarray(0, 2).toString()).toBe('PK')
+  await button(page, 'Back to documents').click()
+  await button(page, 'Import').click()
+  await page.getByLabel('Import file', { exact: true }).setInputFiles({ name, mimeType, buffer: bytes })
+  await button(page, 'Import document').click()
+})
+When('I add a line to the imported text', async ({ page }) => {
+  await body(page).locator('p').last().click()
+  await page.keyboard.press('End')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('Enter')
+  await page.keyboard.press('ControlOrMeta+b')
+  await page.keyboard.insertText('Café in Zürich')
+  await expect(body(page).locator('strong')).toHaveText('Café in Zürich')
+})
+Then('the plain text download preserves the lines without formatting codes', async ({ scenario }) => {
+  expect(scenario.download?.text).toBe('Olá\n<b>Lunch</b>\n\nCafé in Zürich')
 })
